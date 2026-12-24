@@ -1,0 +1,203 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>RiskStudio · Credit risk lab</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#162d41;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
+header{background:#102c3c;color:white}main,header div{max-width:1140px;margin:auto;padding:24px}
+header div,.row{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
+header b{font-size:23px;letter-spacing:-1px}header span{color:#87e7ce;font-size:13px}
+h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1.2px;margin:4px 0}h2{font-size:18px;margin:0 0 10px}
+p{margin:5px 0;color:#506779}small,label{color:#597184;font-size:13px}
+button,select{font:inherit;background:#fff;border:1px solid #ccd9df;padding:9px 14px;border-radius:7px;color:#163e53;cursor:pointer}
+button:hover{border-color:#08745f}#run{color:white;background:#08745f;border-color:#08745f}
+section,article{background:white;padding:20px;border:1px solid #dbe4e9;border-radius:12px;min-width:0}
+section{margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
+.cards{grid-template-columns:repeat(4,1fr)}strong{display:block;font-size:29px;letter-spacing:-.8px}
+table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 4px;text-align:right;border-bottom:1px solid #eaf0f3}th{font-weight:500;color:#546c7d}th:first-child,td:first-child{text-align:left}
+input,select{display:block;margin:7px 0;accent-color:#08745f}input{width:170px}output{color:#08745f;font-weight:700}
+.scroll{overflow:auto}svg{display:block;width:100%}details{margin:18px 0}summary{cursor:pointer;font-weight:600}
+mark{background:#e2f6ee;color:#076654;border-radius:5px;padding:4px 8px;font-size:12px}footer{margin:22px 0;color:#5b7180;font-size:13px}
+@media(max-width:780px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}main,header div{padding:15px}article,section{padding:13px}strong{font-size:23px}input{width:138px}}
+</style>
+<header><div><b>◩ &nbsp;RiskStudio</b><span>LOCAL LAB &nbsp; / &nbsp; SYNTHETIC DATA &nbsp; · &nbsp; v0.1</span></div></header>
+<main>
+<div class="row"><div><h1>Credit risk workbench</h1><p>12-month behavioural PD &nbsp; / &nbsp; Out-of-time validation &nbsp; / &nbsp; IFRS 9 sandbox</p></div><button id="save">Export run ↓</button></div>
+<section class="row">
+<label>Model features<select id="model"><option value="4">Full behavioural</option><option value="2">DPD + utilisation</option></select></label>
+<label>Downside weight · <output id="weightText"></output><input id="weight" type="range" min="0" max="80" value="20" step="5"></label>
+<label>LGD · <output id="lgdText"></output><input id="lgd" type="range" min="10" max="90" value="45" step="5"></label>
+<label>SICR ratio · <output id="ratioText"></output><input id="ratio" type="range" min="1.5" max="4" step=".25" value="2"></label>
+<button id="run">Run analysis →</button></section>
+<div id="result" aria-live="polite"></div>
+<footer>Research demo · Entirely synthetic loans · All calculations run in this browser. No personal data or API calls. For education only. Not intended for lending or financial reporting.</footer>
+</main>
+<script>
+// Each snapshot contains independent performing loans with 36 months remaining.
+const sigmoid = z => 1/(1+Math.exp(-z));
+const sum = a => a.reduce((s,v)=>s+v,0);
+const mean = a => sum(a)/a.length;
+const dot = (x,b) => sum(b.map((v,i)=>v*x[i]));
+const names = ['Intercept','Current DPD / 30','Utilisation (centred)','Missed payments / 2','Score decline / 50'];
+function sample(seed,n,shift){
+  const rand=()=> (seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296;
+  return Array.from({length:n},()=>{
+    const u=rand(), dpd=rand()<.76?0:1+Math.floor(rand()*59);
+    const missed=Math.floor(rand()**3*5), decline=Math.round(120*rand()-50);
+    const x=[1,dpd/30,2*u-1,missed/2,decline/50];
+    const original=sigmoid(-3.65+1.05*x[2]);
+    const p=sigmoid(dot(x,[-4.05+shift,1.22,1.05,.65,.55]));
+    return {x,dpd,original,ead:Math.round(2000+rand()*23000),y:Number(rand()<p)};
+  });
+}
+// Batch gradient descent on logistic loss. Only development rows enter this function.
+function fit(rows,k){
+  const b=Array(k+1).fill(0);
+  b[0]=-3;
+  for(let t=0;t<240;t++){
+    const g=b.map(()=>0);
+    for(const r of rows){
+      let z=0;
+      for(let j=0;j<b.length;j++) z+=r.x[j]*b[j];
+      const error=sigmoid(z)-r.y;
+      for(let j=0;j<b.length;j++) g[j]+=error*r.x[j];
+    }
+    for(let j=0;j<b.length;j++) b[j]-=1.8*g[j]/rows.length;
+  }
+  return b;
+}
+function evaluate(rows){
+  const a=rows.slice().sort((l,r)=>l.p-r.p);
+  const bad=sum(a.map(r=>r.y)),good=a.length-bad;
+  if(!bad||!good) throw Error('Both outcome classes required');
+  let i=0,pos=0,neg=0,wins=0,ks=0;
+  while(i<a.length){
+    let j=i,b=0;
+    while(j<a.length&&a[j].p===a[i].p) b+=a[j++].y;
+    const g=j-i-b;
+    wins+=b*(neg+g/2);
+    pos+=b;neg+=g;
+    ks=Math.max(ks,Math.abs(pos/bad-neg/good));i=j;
+  }
+  const pd=mean(a.map(r=>r.p));
+  return {n:a.length,defaults:bad,rate:bad/a.length,pd,auc:wins/(bad*good),ks,
+    oe:bad/(a.length*pd),brier:mean(a.map(r=>(r.p-r.y)**2))};
+}
+// Annual default buckets. Fixed balance, bullet maturity and year-end losses.
+function curve(q){
+  let survival=1;
+  return [1,2,3].map(year=>{
+    const marginal=survival*q;
+    survival*=1-q;
+    return {year,marginal,cumulative:1-survival};
+  });
+}
+function impair(rows,down,lgd,ratio){
+  const stages=[1,2].map(stage=>({stage,n:0,ead:0,ecl:0}));
+  const scenarios=[['Upside',.2,.75],['Base',.8-down,1],['Downside',down,1.8]]
+    .map(([name,weight,odds])=>({name,weight,odds,ecl:0,pd:[0,0,0]}));
+  for(const r of rows){
+    const paths=scenarios.map(s=>curve(r.p*s.odds/(1-r.p+r.p*s.odds)));
+    const lifetime=sum(paths.map((c,i)=>c[2].cumulative*scenarios[i].weight));
+    const sicr=r.dpd>30 || lifetime>=ratio*curve(r.original)[2].cumulative;
+    const group=stages[Number(sicr)];
+    group.n++;group.ead+=r.ead;
+    scenarios.forEach((s,i)=>{
+      paths[i].forEach(({year,marginal,cumulative})=>{
+        s.pd[year-1]+=cumulative/rows.length;
+        if(!sicr&&year>1)return;
+        const loss=r.ead*lgd*marginal/1.05**year;
+        group.ecl+=loss*s.weight;s.ecl+=loss;
+      });
+    });
+  }
+  return {stages,scenarios,ecl:sum(stages.map(s=>s.ecl))};
+}
+function experiment(k,down,lgd,ratio){
+  const train=sample(41,6000,0),test=sample(73,3000,.12);
+  const b=fit(train,k);
+  for(const r of train.concat(test))r.p=sigmoid(dot(r.x,b));
+  const ordered=test.slice().sort((a,b)=>a.p-b.p);
+  const bands=Array.from({length:5},(_,i)=>{
+    const rows=ordered.slice(i*600,i*600+600);
+    return {band:i+1,n:rows.length,pd:mean(rows.map(r=>r.p)),rate:mean(rows.map(r=>r.y))};
+  });
+  return {version:'0.1',synthetic:true,inputs:{k,down,lgd,ratio,eir:.05,years:3,seeds:[41,73]},
+    coefficients:b.map((value,i)=>[names[i],value]),development:evaluate(train),oot:evaluate(test),bands,
+    impairment:impair(test,down,lgd,ratio)};
+}
+</script>
+<script>
+const el=id=>document.getElementById(id);
+const pct=x=>(100*x).toFixed(2)+'%';
+const cash=x=>'$'+Math.round(x).toLocaleString('en-US');
+const table=(headers,rows)=>'<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+function chart(bands){
+  const ceiling=Math.max(...bands.map(r=>Math.max(r.rate,r.pd)))*1.15;
+  let svg='<svg viewBox="0 0 460 203" role="img" aria-label="Average PD and observed default rate by ascending score quintile">';
+  bands.forEach((b,i)=>{
+    const x=14+i*90;
+    [b.pd,b.rate].forEach((v,j)=>{
+      const h=144*v/ceiling;
+      svg+='<rect x="'+(x+32*j)+'" y="'+(170-h)+'" width="28" height="'+h+'" rx="3" fill="'+(j?'#143f60':'#0d997f')+'"><title>'+pct(v)+'</title></rect>';
+    });
+    svg+='<text text-anchor="middle" x="'+(x+30)+'" y="193" fill="#506779">Q'+(i+1)+'</text>';
+    svg+='<text text-anchor="middle" font-size="13" x="'+(x+30)+'" y="'+(160-Math.max(b.pd,b.rate)*144/ceiling)+'">'+pct(b.rate)+'</text>';
+  });
+  return svg+'</svg>';
+}
+let report;
+function render(){
+  const k=+el('model').value,d=+el('weight').value/100,l=+el('lgd').value/100,r=+el('ratio').value;
+  report=experiment(k,d,l,r);
+  const {oot:o,development:t,impairment:m,bands,coefficients}=report;
+  if(Math.abs(m.ecl-sum(m.scenarios.map(s=>s.weight*s.ecl)))>.01)throw Error("ECL totals disagree");
+  const card=(title,value,hint)=>`<article><small>${title}</small><strong>${value}</strong><small>${hint}</small></article>`;
+  el('result').innerHTML=`
+  <div class="grid cards">
+  ${card('Observed default rate',pct(o.rate),o.defaults+' / 3,000 OOT loans')}
+  ${card('Mean 12M PD',pct(o.pd),'O/E '+o.oe.toFixed(3))}
+  ${card('Stage 2 share',pct(m.stages[1].n/o.n),m.stages[1].n+' loans')}
+  ${card('Weighted ECL',cash(m.ecl),pct(m.ecl/sum(m.stages.map(s=>s.ead)))+' of exposure')}
+  </div>
+  <div class="grid"><article><h2>01 &nbsp; Default rate by risk band</h2>
+  <small><span style="color:#08745f">■ Predicted PD</span>　<span style="color:#143f60">■ Observed</span>　600 loans per band</small>
+  ${chart(bands)}
+  <p>The highest-risk fifth accounts for ${pct(bands[4].rate*600/o.defaults)} of observed defaults.</p></article>
+  <article><h2>02 &nbsp; Logistic regression</h2>
+  ${table(['Metric','Dev · Dec 2022','OOT · Dec 2024'],[['Loans',t.n,o.n],...['auc','ks','brier','oe'].map(key=>[key==='oe'?'O/E':key.toUpperCase(),t[key].toFixed(4),o[key].toFixed(4)])])}
+  <p>Observed defaults were ${pct(Math.abs(o.oe-1))} ${o.oe>1?'above':'below'} the predicted count in the holdout.</p>
+  </article></div>
+  <section><div class="row"><h2>03 &nbsp; IFRS 9 scenario analysis</h2><mark>Illustrative · 36 months remaining</mark></div>
+  <p>Average cumulative PD by horizon and unweighted loss per scenario</p>
+  ${table(['Scenario','Weight','12M','24M','36M','ECL'],m.scenarios.map(s=>[s.name,Math.round(s.weight*100)+'%',...s.pd.map(pct),cash(s.ecl)]))}
+  <h2 style="margin-top:24px">Stage allocation</h2>
+  ${table(['Horizon','Loans','Exposure','Weighted ECL'],m.stages.map(s=>['Stage '+s.stage+(s.stage===1?' · 12M':' · Lifetime'),s.n,cash(s.ead),cash(s.ecl)]))}
+  <details><summary>Assumptions and limitations</summary>
+  <p>The target is reaching 90+ DPD in the next 12 months. Both cohorts have complete outcomes. Current accounts and arrears up to 59 days are included. Stage 3 is excluded.</p>
+  <p>Stage 2 if DPD exceeds 30 or scenario-weighted lifetime PD reaches ${r}× the synthetic origination benchmark for the same remaining horizon. This is a sample policy. No qualitative overrides or cures.</p>
+  <p>Constant annual conditional PD by scenario with odds multipliers 0.75 / 1 / 1.8. Fixed EAD, ${pct(l)} LGD and 5% effective annual interest rate. Losses are discounted at year-end. Stage 1 uses first-year default events only. Stage 2 uses all three years.</p></details></section>
+  <details><summary>Run log &amp; coefficients · ${k} features</summary>
+  <p>Generated 9,000 synthetic loans → fitted on 6,000 development loans → scored 3,000 later loans → calculated 3 scenarios → reconciled stage totals.</p>
+  ${table(['Input','Coefficient'],coefficients.map(([name,v])=>[name,v.toFixed(5)]))}
+  </details>`;
+  el('save').disabled=false;
+  el('run').textContent='Re-run analysis →';
+}
+function pending(){
+  for(const id of ['weight','lgd','ratio'])el(id+'Text').textContent=el(id).value+(id==='ratio'?'×':'%');
+  el('run').textContent='Apply & run →';
+  el('save').disabled=true;
+  el('result').innerHTML='<section>Inputs changed. Run analysis to refresh results.</section>';
+}
+for(const id of ['weight','lgd','ratio','model'])el(id).oninput=pending;
+el('run').onclick=render;
+el('save').onclick=()=>{
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
+  a.download='riskstudio-run.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+};
+pending();render();
+</script>
+</html>
