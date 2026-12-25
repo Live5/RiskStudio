@@ -1,6 +1,10 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
+<meta name="author" content="Liwu Dong">
+<meta name="application-name" content="RiskStudio">
+<meta name="version" content="0.1">
+<!-- RiskStudio v0.1 · Liwu Dong · https://github.com/Live5/RiskStudio -->
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>RiskStudio · Credit risk lab</title>
 <style>
@@ -151,10 +155,13 @@ let report;
 function render(){
   const k=+el('model').value,d=+el('weight').value/100,l=+el('lgd').value/100,r=+el('ratio').value;
   report=experiment(k,d,l,r);
+  report.provenance={"author": "Liwu Dong", "project": "RiskStudio", "repository": "https://github.com/Live5/RiskStudio", "officialUrl": "https://live5.github.io/privatesample/#riskstudio"};
+  report.provenance.version=report.version;
   const {oot:o,development:t,impairment:m,bands,coefficients}=report;
   if(Math.abs(m.ecl-sum(m.scenarios.map(s=>s.weight*s.ecl)))>.01)throw Error("ECL totals disagree");
   const card=(title,value,hint)=>`<article><small>${title}</small><strong>${value}</strong><small>${hint}</small></article>`;
   el('result').innerHTML=`
+  <small>RiskStudio v${report.version} · ${report.provenance.author}</small>
   <div class="grid cards">
   ${card('Observed default rate',pct(o.rate),o.defaults+' / 3,000 OOT loans')}
   ${card('Mean 12M PD',pct(o.pd),'O/E '+o.oe.toFixed(3))}
