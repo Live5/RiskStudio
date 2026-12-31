@@ -1,10 +1,10 @@
-// RiskStudio 0.2 · Liwu Dong · https://github.com/Live5/RiskStudio
+// RiskStudio 0.3 · Liwu Dong · https://github.com/Live5/RiskStudio
 'use strict';
 const Studio = (() => {
   const provenance = Object.freeze({
     author: 'Liwu Dong',
     project: 'RiskStudio',
-    version: '0.2',
+    version: '0.3',
     repository: 'https://github.com/Live5/RiskStudio',
     officialUrl: 'https://live5.github.io/privatesample/#riskstudio'
   });
@@ -327,21 +327,162 @@ const Studio = (() => {
     }
     return points;
   }
-  // Priority follows the order of the four examples below.
+  // A separate population of fictional B2B applications. No account-model inputs.
+  const markets = ['US', 'MX', 'EU'];
+  const products = ['trade', 'equipment', 'line'];
+  const thresholds = { business: 48, personal: 42 };
   const reasonRules = [
-    { code: 'B01', matches: business => business === 'missing' },
-    { code: 'B02', matches: (business, owner) => business === 'low' && owner === 'low' },
-    { code: 'B03', matches: business => business === 'low' },
-    { code: 'B04', matches: (_, owner) => owner === 'low' }
+    { code: 'V10', matches: x => x.verification },
+    { code: 'H20', matches: x => x.arrears },
+    { code: 'T30', matches: x => x.shortHistory },
+    { code: 'B01', matches: x => x.business === 'missing' },
+    { code: 'B02', matches: x => x.business === 'low' && x.personal === 'low' },
+    { code: 'B03', matches: x => x.business === 'low' },
+    { code: 'B04', matches: x => x.personal === 'low' },
+    { code: 'C40', matches: x => x.capacity }
   ];
-  const catalogue = reasonRules.map(rule => rule.code);
+  const catalogue = Object.freeze(reasonRules.map(rule => rule.code));
 
-  function reasonCode(status, business, owner) {
-    if (status !== 'declined')
-      return { primary: null, all: [] };
-    const all = reasonRules.filter(rule => rule.matches(business, owner)).map(rule => rule.code);
+  function matchesFor(signals) {
+    return reasonRules.filter(rule => rule.matches(signals)).map(rule => rule.code);
+  }
+
+  function checkOrder(order) {
+    if (!Array.isArray(order) || order.length !== catalogue.length ||
+        !catalogue.every(code => order.includes(code))) throw Error('Invalid reason order');
+  }
+
+  function reasonCode(status, business, personal, flags = {}, order = catalogue) {
+    checkOrder(order);
+    if (status !== 'declined') return { primary: null, all: [] };
+    const hits = matchesFor({ ...flags, business, personal });
+    const all = order.filter(code => hits.includes(code));
     return { primary: all[0] || 'UNMAPPED', all };
   }
+
+  function scoreFlag(value, cutoff) {
+    if (value == null) return 'missing';
+    return value < cutoff ? 'low' : 'ok';
+  }
+
+  // Reproducible fixture. Market and product settings change the mix of inputs only.
+  function applications(seed = 3107) {
+    const random = () => (seed = (1664525 * seed + 1013904223) >>> 0) / 4294967296;
+    const noise = () => random() + random() + random() - 1.5;
+    const scaled = n => Math.max(0, Math.min(100, Math.round(n)));
+    const rows = [];
+    for (const [m, market] of markets.entries()) {
+      for (const [p, product] of products.entries()) {
+        for (let month = 1; month <= 6; month++) {
+          const volume = [[500, 300, 400], [350, 200, 250], [300, 400, 300]][m][p];
+          for (let i = 0; i < volume; i++) {
+            const common = 21 * noise() + [2, -2, 1][m] + [0, 3, -1][p] + (month - 3) * [0.6, -0.7, 0.2][m];
+            const missing = random() < [0.03, 0.075, 0.046][m] + (p === 0 ? 0.015 : 0);
+            const business = missing ? null : scaled(66 + common + 22 * noise());
+            const personal = scaled(62 + common * 0.65 + 24 * noise());
+            const signals = {
+              business: scoreFlag(business, thresholds.business),
+              personal: scoreFlag(personal, thresholds.personal),
+              verification: random() < [0.021, 0.029, 0.038][m],
+              arrears: random() < (common < -8 ? 0.09 : 0.017),
+              shortHistory: random() < [0.035, 0.065, 0.025][m] * (p === 0 ? 1.5 : 1),
+              capacity: random() < [0.025, 0.058, 0.046][p] + (common < -10 ? 0.07 : 0)
+            };
+            const hits = matchesFor(signals);
+            rows.push({ market, product, month, business, personal, hits, declined: hits.length > 0 });
+          }
+        }
+      }
+    }
+    return rows;
+  }
+
+  const ratioOf = (value, count) => count ? value / count : null;
+  function decisionSummary(rows) {
+    const n = rows.length;
+    const declined = rows.reduce((count, row) => count + Number(row.declined), 0);
+    return { n, declined, approved: n - declined, rate: ratioOf(declined, n) };
+  }
+
+  function scoreSummary(rows, field) {
+    const valid = rows.filter(row => row[field] != null);
+    const values = valid.map(row => row[field]).sort((a, b) => a - b);
+    const mid = Math.floor(values.length / 2);
+    const average = list => list.length ? mean(list.map(row => row[field])) : null;
+    const bins = [0, 30, 40, 50, 60, 70, 80, 90].map((low, i, edges) => {
+      const high = (edges[i + 1] ?? 101) - 1;
+      return { low, high, ...decisionSummary(valid.filter(row => row[field] >= low && row[field] <= high)) };
+    });
+    return {
+      count: valid.length,
+      missing: decisionSummary(rows.filter(row => row[field] == null)),
+      median: values.length ? (values[mid] + values[Math.floor((values.length - 1) / 2)]) / 2 : null,
+      mean: average(valid),
+      approved: average(valid.filter(row => !row.declined)),
+      declined: average(valid.filter(row => row.declined)),
+      bins
+    };
+  }
+
+  function marketSummary(rows, order) {
+    const summary = decisionSummary(rows);
+    const reasons = order.map(code => ({ code, primary: 0, hits: 0, exclusive: 0, original: 0 }));
+    const index = Object.fromEntries(reasons.map(reason => [reason.code, reason]));
+    const scores = Object.fromEntries(order.map(code => [code, { n:0, business:0, personal:0 }]));
+    let multi = 0, reassigned = 0;
+    for (const row of rows) {
+      if (!row.declined) continue;
+      const primary = order.find(code => row.hits.includes(code));
+      if (!primary) throw Error('Missing primary reason');
+      const original = catalogue.find(code => row.hits.includes(code));
+      index[primary].primary++;
+      const score = scores[primary];
+      if (row.business != null) {
+        score.n++;
+        score.business += row.business;
+      }
+      score.personal += row.personal;
+      index[original].original++;
+      if (primary !== original) reassigned++;
+      if (row.hits.length > 1) multi++;
+      else index[primary].exclusive++;
+      for (const code of row.hits) index[code].hits++;
+    }
+    for (const reason of reasons) {
+      reason.share = ratioOf(reason.primary, summary.declined);
+      reason.incidence = ratioOf(reason.primary, summary.n);
+      const score = scores[reason.code];
+      reason.businessMean = ratioOf(score.business, score.n);
+      reason.ownerMean = ratioOf(score.personal, reason.primary);
+      reason.scored = score.n;
+    }
+    if (sum(reasons.map(reason => reason.primary)) !== summary.declined) throw Error('Attribution mismatch');
+    return {
+      ...summary, reasons, multi, reassigned,
+      business: scoreSummary(rows, 'business'),
+      personal: scoreSummary(rows, 'personal'),
+      trend: Array.from({ length: 6 }, (_, i) => decisionSummary(rows.filter(row => row.month === i + 1)))
+    };
+  }
+
+  function analyseApplications(rows, { product = 'all', market = 'all', order = catalogue } = {}) {
+    checkOrder(order);
+    if (product !== 'all' && !products.includes(product)) throw Error('Unknown product');
+    if (market !== 'all' && !markets.includes(market)) throw Error('Unknown market');
+    const pool = product === 'all' ? rows : rows.filter(row => row.product === product);
+    const byMarket = Object.fromEntries(markets.map(key => [
+      key, marketSummary(pool.filter(row => row.market === key), order)
+    ]));
+    const scope = market === 'all' ? pool : pool.filter(row => row.market === market);
+    const focus = market === 'all' ? marketSummary(pool, order) : byMarket[market];
+    const byProduct = products.map(key => {
+      const subset = scope.filter(row => row.product === key);
+      const scored = subset.filter(row => row.business != null);
+      return { key, ...decisionSummary(subset), mean: scored.length ? mean(scored.map(row => row.business)) : null };
+    });
+    return { byMarket, focus, byProduct };
+  }
+
   // Separate first-payment cohorts. Hold old weights fixed, then change the mix.
   function attribute(cells) {
     const totals = [0, 1].map(i => sum(cells.map(x => x.n[i])));
@@ -377,6 +518,7 @@ const Studio = (() => {
     };
   }
   return {
+    markets, products, thresholds, applications, analyseApplications, scoreFlag,
     catalogue, reasonCode, run, prepare, validate, models, rules, ranges, defaults, baseline, features, evaluate, hits, attribute, curve
   };
 })();

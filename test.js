@@ -18,7 +18,7 @@ test('v0.1 benchmark and ties', () => {
   close(tied.brier, .25);
   assert.equal(impairment.stages[1].n, 755);
 });
-test('four standalone codes, precedence and missing values', () => {
+test('score reason combinations, precedence and missing values', () => {
   const check = (b, p) => s.reasonCode('declined', b, p);
   assert.deepEqual(check('low', 'low'), { primary: 'B02', all: ['B02', 'B03', 'B04'] });
   assert.deepEqual(check('missing', 'low'), { primary: 'B01', all: ['B01', 'B04'] });
@@ -99,10 +99,9 @@ test('offline bundle matches engine and renders each view in both languages', ()
   const page = fs.readFileSync(__dirname + '/index.html', 'utf8');
   const scripts = Array.from(page.matchAll(/<script[^>]*>([\s\S]*?)<\/script>/g), m => m[1]);
   assert.equal(scripts[0].trim(), fs.readFileSync(__dirname + '/engine.js', 'utf8').trim());
-  const ui = { root: {}, bar: {}, nav: {} }, handlers = {}, downloads = [];
+  const ui = { root: {}, bar: {}, nav: {} }, handlers = {};
   const document = {
-    documentElement: {}, getElementById: id => ui[id], addEventListener: (k, f) => handlers[k] = f,
-    createElement: () => ({ click() { downloads.push(this.download); } })
+    documentElement: {}, getElementById: id => ui[id], addEventListener: (k, f) => handlers[k] = f
   };
   const ctx = vm.createContext({ document, structuredClone, navigator: { language: 'en-US' }, window: { scrollTo() { } }, URL, Blob, setTimeout: f => f() });
   for (const src of scripts)
@@ -118,9 +117,42 @@ test('offline bundle matches engine and renders each view in both languages', ()
   }
   click({ stress: '1' });
   assert.match(ui.root.innerHTML, /927/);
-  click({}, 'csv');
-  click({}, 'json');
-  assert.deepEqual(downloads, ['RiskStudio-0.2.csv', 'RiskStudio-0.2.json']);
+  assert.doesNotMatch(ui.bar.innerHTML, /CSV|JSON|Export|导出/);
+  const change = (id,value,dataset={},checked=false) => handlers.change({target:{id,value,dataset,checked}});
+  click({ page:'2' });
+  assert.match(ui.root.innerHTML,/26.25%/);
+  assert.match(ui.root.innerHTML,/38.96%/);
+  assert.match(ui.root.innerHTML,/29.33%/);
+  click({ market:'MX', reason:'B01' });
+  assert.match(ui.root.innerHTML,/333/);
+  assert.match(ui.root.innerHTML,/0 \/ 333/);
+  click({ clear:'1' });
+  change('product','equipment');
+  change('market','MX');
+  change('metric','incidence');
+  assert.match(ui.root.innerHTML,/35.58%/);
+  click({pane:'priority'});
+  assert.match(ui.root.innerHTML,/427/);
+  change('','',{flag:'V10'},true);
+  assert.match(ui.root.innerHTML,/V10 → B02 → B03 → B04/);
+  click({rank:'0,1'});
+  assert.ok(vm.runInContext("review.order[0]==='H20'",ctx));
+  click({original:'true'});
+  assert.ok(vm.runInContext("review.order[0]==='V10'",ctx));
+  click({pane:'scores'});
+  assert.match(ui.root.innerHTML,/67.1/);
+  click({score:'personal'});
+  assert.match(ui.root.innerHTML,/Cutoff 42/);
+  for (const lang of ['en','zh']) {
+    for (const pane of ['markets','priority','scores']) {
+      click({pane});
+      assert.doesNotMatch(ui.root.innerHTML,/undefined|NaN|Infinity/);
+      assert.equal(document.documentElement.lang.startsWith(lang),true);
+    }
+    click({},'lang');
+  }
+  click({}, 'reset');
+  assert.match(ui.root.innerHTML,/5,520/);
 });
 test('parameter file, CLI and independent model toggle', () => {
   const cfg = require('./candidate.json');
@@ -160,4 +192,80 @@ test('all combinations of business and personal signals keep a single primary re
       assert.deepEqual(s.reasonCode('approved', business, owner), { primary: null, all: [] });
     }
   }
+});
+
+test('every product and market reconciles across months, codes and score bands', () => {
+  const records = s.applications();
+  assert.equal(records.length, 18000);
+  assert.deepEqual(records, s.applications());
+  for (const market of ['all', ...s.markets]) {
+    for (const product of ['all', ...s.products]) {
+      const { focus, byProduct, byMarket } = s.analyseApplications(records, { market, product });
+      const rows = records.filter(row => (market === 'all' || row.market === market)
+        && (product === 'all' || row.product === product));
+      assert.equal(focus.n, rows.length);
+      assert.equal(focus.declined, rows.filter(row => row.declined).length);
+      for (const r of focus.reasons) {
+        const bucket = rows.filter(row => row.hits[0] === r.code);
+        assert.equal(bucket.length, r.primary);
+        const scores = bucket.map(row => row.business).filter(score => score !== null);
+        assert.equal(scores.length, r.scored);
+        if (scores.length) close(sum(scores)/scores.length, r.businessMean);
+        else assert.equal(r.businessMean, null);
+      }
+      assert.equal(sum(focus.reasons.map(r => r.primary)), focus.declined);
+      assert.equal(sum(focus.trend.map(r => r.declined)), focus.declined);
+      assert.equal(sum(focus.trend.map(r => r.n)), focus.n);
+      assert.equal(sum(byProduct.map(r => r.n)), focus.n);
+      if (market === 'all') assert.equal(sum(Object.values(byMarket).map(r => r.n)), focus.n);
+      close(sum(focus.reasons.map(r => r.share)), 1);
+      close(sum(focus.reasons.map(r => r.incidence)), focus.rate);
+      for (const field of ['business', 'personal']) {
+        const score = focus[field];
+        assert.equal(score.count + score.missing.n, focus.n);
+        assert.equal(sum(score.bins.map(r => r.n)), score.count);
+        assert.equal(sum(score.bins.map(r => r.declined)) + score.missing.declined, focus.declined);
+        const valid = rows.filter(row => row[field] != null);
+        close(sum(valid.map(row => row[field])) / valid.length, score.mean);
+        assert.ok(score.median >= 0 && score.median <= 100);
+      }
+    }
+  }
+});
+
+test('rank changes move primary codes without changing outcomes or bin counts', () => {
+  const records = s.applications();
+  const current = s.analyseApplications(records).focus;
+  const order = [...s.catalogue].reverse();
+  const changed = s.analyseApplications(records, { order }).focus;
+  assert.equal(changed.declined, 5520);
+  assert.equal(changed.declined, current.declined);
+  assert.equal(changed.reassigned, current.multi);
+  assert.ok(changed.reassigned > 0);
+  assert.deepEqual(changed.business, current.business);
+  assert.deepEqual(changed.personal, current.personal);
+  for (const r of changed.reasons) {
+    const old = current.reasons.find(x => x.code === r.code);
+    assert.equal(r.hits, old.hits);
+    assert.equal(r.original, old.primary);
+    assert.equal(r.exclusive, old.exclusive);
+  }
+  assert.throws(() => s.analyseApplications(records, { order: ['B01'] }));
+  assert.throws(() => s.analyseApplications(records, { product: 'unknown' }));
+});
+
+test('missing files, threshold equality and additional reason signals', () => {
+  assert.equal(s.scoreFlag(null, 48), 'missing');
+  assert.equal(s.scoreFlag(0, 48), 'low');
+  assert.equal(s.scoreFlag(48, 48), 'ok');
+  const flags = { verification: true, capacity: true };
+  assert.deepEqual(s.reasonCode('declined', 'missing', 'low', flags),
+    { primary: 'V10', all: ['V10','B01','B04','C40'] });
+  assert.equal(s.reasonCode('approved', 'low', 'low', flags).all.length, 0);
+  const missing = s.analyseApplications([
+    { market:'US', product:'line', month:1, business:null, personal:55, hits:['B01'], declined:true }
+  ]).focus.business;
+  assert.equal(missing.median, null);
+  assert.equal(missing.mean, null);
+  assert.equal(missing.missing.n, 1);
 });

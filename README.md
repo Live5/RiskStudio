@@ -1,15 +1,43 @@
-# RiskStudio · v0.2
+# RiskStudio · v0.3
 
-**Credit risk analysis, policy replay and PD modelling in one offline workbook.**  
-**信贷风控工作台** · 策略回测、规则交叉、拒绝原因、特征分箱、PD 建模、首逾归因和 IFRS 9 情景分析。
+**Explore how application mix, score coverage and reason priority shape decline rates.**
 
-[Download the project](https://github.com/Live5/RiskStudio/archive/refs/heads/main.zip) · [Agent instructions](SKILL.md) · [Editable parameters](candidate.json)
+[Download RiskStudio](https://github.com/Live5/RiskStudio/archive/refs/heads/main.zip) · [Agent instructions](SKILL.md) · [Account policy settings](candidate.json)
 
-Unzip and open **index.html** in a modern browser. No server, package install, API key or network connection is needed. Switch between English and 中文 at the top. Changes recalculate on release. Export the full run to JSON or the review tables to CSV.
+Unzip and open **index.html**. No server, installation or sign-in is required. The bilingual dashboard runs locally. All applications, scores and decisions are simulated.
 
-下载后解压，双击 **index.html**。在「规则分析」切换规则、调整顺序和阈值，返回「策略回测」看新增放行与新增拦截。右上角可以重置、切换语言和导出。示例使用虚构账户，不含客户数据。页面直接使用内置样本，暂不支持导入真实贷款明细。
+下载解压后双击 **index.html**，首页直接显示地区拒绝率和原因热力图。切换「企业赊销」「设备融资」「循环授信」，点击任意色块，查看该地区这一主因的笔数、占比、交叉命中和评分。右上角可切换中英文或重置。所有数字均来自虚构样本。
 
-## A first experiment
+## Read the dashboard
+
+| Simulated portfolio | Applications | Declines | Decline rate | Mean business score | Mean owner score |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| United States | 7,200 | 1,890 | 26.25% | 68.7 | 63.6 |
+| Mexico | 4,800 | 1,870 | 38.96% | 64.0 | 61.2 |
+| Europe | 6,000 | 1,760 | 29.33% | 67.8 | 63.3 |
+
+- **Markets** compares three regions across six simulated months. The product filter applies to all markets. Selecting a market focuses the detail panel, priority counts and score histogram while retaining all three markets for comparison.
+- **Decline precedence** assigns one primary reason per decline. Move B03 above B02 and check how many cases change primary code. Decisions and total declines stay fixed. Use the single-case panel to inspect overlapping signals.
+- **Score distribution** compares approvals and declines on a common fictional scale from 0 to 100. Higher values indicate stronger credit. Missing scores are counted separately and excluded from averages. The charts do not use local bureau scales or real market statistics.
+
+## How to interpret a heatmap cell
+
+Select Mexico and B01 with all products selected. Of 4,800 applications, 1,870 were declined. A missing business file was the primary reason on 333 cases. That is **17.81% of declines** and **6.94% of applications**. There were 385 total hits. Another reason took precedence on the other 52 applications.
+
+| Priority | Code | Group | Signal |
+| ---: | --- | --- | --- |
+| 1 | V10 | Verification | Business details could not be reconciled |
+| 2 | H20 | Payment history | Unresolved arrears |
+| 3 | T30 | Operating history | Insufficient trading history |
+| 4 | B01 | Coverage | Business score unavailable |
+| 5 | B02 | Joint credit | Both scores below their cutoffs |
+| 6 | B03 | Business credit | Business score below 48 |
+| 7 | B04 | Owner credit | Owner score below 42 |
+| 8 | C40 | Capacity | Cash flow insufficient for the request |
+
+The sample has 18,000 applications, 5,520 declines and 1,100 declines with multiple codes. The same illustrative cutoffs apply across all markets. Product and market settings change the simulated mix of inputs. Each reason can count once per application in all hits. A sole hit has no competing code. The sum of primary counts equals the number of declines.
+
+## Account policy replay
 
 The base passes 2,079 of 3,000 accounts. The candidate passes 2,047. The 32-account net change hides two distinct groups.
 
@@ -30,24 +58,24 @@ The simulator has a synthetic label for every record. Outcomes of actual rejecte
 | --- | --- |
 | Policy replay | Approval curve at 39 cutoffs, swap groups, amounts and observed outcomes |
 | Rule analysis | Ordered rules, first and exclusive hits, pairwise overlaps, individual synthetic paths |
-| Decline codes | Four independent, fictional application reasons. Missing business file B01, both scores low B02, business low B03 and personal low B04. Approved cases have no reason. |
+| Decline analysis | Market heatmap, eight reason groups, priority simulation and score distributions |
 | Feature bins | Fixed intervals, bad rates, WOE, IV and PSI |
 | PD models | Compare raw, compact and WOE logistic regressions on a validation cohort and review OOT calibration by quintile |
 | FPD attribution | Separate example with two mature cohorts. FPD7 rises from 2% to 3%. The February rate at January weights is 2.2%. |
 | IFRS 9 scenarios | Two illustrative stages, lifetime PD paths and discounted loss across three scenarios |
 
-The four reason examples describe an existing application outcome. They do not drive the behavioural policy or the PD features. Dual low scores retain both component hits but count once under B02. No external rulebook is included.
+Application decisions and behavioural replay use independent populations. Changes to the 3,000-account policy have no effect on the 18,000 applications.
 
 ## Edit and reproduce
 
 Optional CLI and tests require Node.js 18 or later. No npm install is needed.
 
 ```bash
-node engine.js candidate.json > run.json
+node engine.js candidate.json
 node --test test.js
 ```
 
-Edit **candidate.json** for CLI experiments. A partial JSON object also works. For example, `{"model":"woe","off":["util"],"pd":14,"down":50}` selects the WOE model, removes the utilisation rule and changes two thresholds. Use the JSON export's `inputs` object to replay a browser run. The interactive page starts from engine defaults and does not fetch this file.
+Edit **candidate.json** for CLI experiments. A partial JSON object also works. For example, `{"model":"woe","off":["util"],"pd":14,"down":50}` selects the WOE model, removes the utilisation rule and changes two thresholds. The interactive page starts from engine defaults and does not fetch this file.
 
 | Parameter | Base | Candidate default | Range or choices |
 | --- | --- | --- | --- |
@@ -64,7 +92,7 @@ Edit **candidate.json** for CLI experiments. A partial JSON object also works. F
 For permanent edits change **engine.js**, then run `node build.js` and `node --test test.js`. The build replaces only the marked engine block inside index.html. Edit styles and view functions directly in **index.html**. No build is needed for view-only changes.
 
 - Business logic lives in `rules`, `baseline`, `defaults`, `hits` and `replay`. A hit means greater than or equal to the cutoff. Any enabled hit blocks the case. The earliest hit owns the reason.
-- Application examples use `reasonCode` in engine.js and `codes` in index.html. These are independent of the account policy.
+- For the application dashboard, edit `applications`, `thresholds` and `reasonRules` in engine.js. The three views in index.html are `marketComparisons`, `precedenceView` and `scoreView`.
 - To modify models, start with `features`, `profile`, `fit` and `prepare`. For stage assumptions see `curve` and `impair`.
 - To use as a Codex skill, place the repository contents in a skill directory named `riskstudio` and start a fresh session. Try `$riskstudio 比较关闭使用率规则前后的独立命中与违约敞口。` The browser has no autonomous agent or remote LLM.
 
