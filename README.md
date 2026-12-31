@@ -74,9 +74,3 @@ For permanent edits change **engine.js**, then run `node build.js` and `node --t
 - All models fit on development only. Compact uses current DPD and utilisation. Full adds missed payments and score decline. WOE transforms all four using development good/bad shares with 0.5 smoothing per bin. PSI compares development and OOT frequencies using the same bins. The lowest validation Brier score gets a check mark. Manual model selection controls the candidate. Repeated tuning on OOT requires a fresh holdout.
 - The portfolio for impairment includes every OOT account, regardless of simulated policy. The illustrative origination comparison uses a matching three-year horizon. Stage 2 applies above 30 DPD or at the chosen lifetime PD multiple. Flat annual conditional PD uses scenario odds multipliers of 0.75, 1 and 1.8. Upside weight is 20%, base is the residual. Marginal PD equals survival to the start of the year times conditional PD. EAD and LGD are constant. Discounting uses 5% annually. Stage 1 covers year-one events and Stage 2 includes all three years. No Stage 3, prepayments or qualitative overrides.
 - FPD7 uses separate aggregate cohorts with full observation through day seven. Applying new rates to old shares assigns the interaction term to the mix effect.
-
-## Credits
-
-Developed by Liwu Dong. The separation of feature review, modelling, rule analysis and reporting was inspired by [hscredit](https://github.com/hengshu-credit/hscredit). RiskStudio runs its own JavaScript implementation. The [companion Python workflow](https://github.com/Live5/credit-risk-workflow) is a separate project.
-
-For research and demonstration only. No production lending, financial reporting or accounting approval.
