@@ -6,7 +6,6 @@
 
 Unzip and open **index.html**. No server, installation or sign-in is required. The bilingual dashboard runs locally. All applications, scores and decisions are simulated.
 
-下载解压后双击 **index.html**，首页直接显示地区拒绝率和原因热力图。切换「企业赊销」「设备融资」「循环授信」，点击任意色块，查看该地区这一主因的笔数、占比、交叉命中和评分。右上角可切换中英文或重置。所有数字均来自虚构样本。
 
 ## Read the dashboard
 
