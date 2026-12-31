@@ -1,43 +1,111 @@
 <!doctype html>
 <html lang="en">
-<meta charset="utf-8">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="author" content="Liwu Dong">
+<meta name="version" content="0.2">
 <meta name="application-name" content="RiskStudio">
-<meta name="version" content="0.1">
-<!-- RiskStudio v0.1 · Liwu Dong · https://github.com/Live5/RiskStudio -->
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>RiskStudio · Credit risk lab</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>RiskStudio · Credit risk workbench</title>
 <style>
-*{box-sizing:border-box}body{margin:0;background:#f3f6f8;color:#162d41;font:15px/1.55 system-ui,sans-serif;font-variant-numeric:tabular-nums}
-header{background:#102c3c;color:white}main,header div{max-width:1140px;margin:auto;padding:24px}
-header div,.row{display:flex;gap:16px;justify-content:space-between;align-items:center;flex-wrap:wrap}
-header b{font-size:23px;letter-spacing:-1px}header span{color:#87e7ce;font-size:13px}
-h1{font-size:clamp(24px,4vw,36px);letter-spacing:-1.2px;margin:4px 0}h2{font-size:18px;margin:0 0 10px}
-p{margin:5px 0;color:#506779}small,label{color:#597184;font-size:13px}
-button,select{font:inherit;background:#fff;border:1px solid #ccd9df;padding:9px 14px;border-radius:7px;color:#163e53;cursor:pointer}
-button:hover{border-color:#08745f}#run{color:white;background:#08745f;border-color:#08745f}
-section,article{background:white;padding:20px;border:1px solid #dbe4e9;border-radius:12px;min-width:0}
-section{margin:18px 0}.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:16px 0}
-.cards{grid-template-columns:repeat(4,1fr)}strong{display:block;font-size:29px;letter-spacing:-.8px}
-table{width:100%;border-collapse:collapse;font-size:14px}th,td{padding:9px 4px;text-align:right;border-bottom:1px solid #eaf0f3}th{font-weight:500;color:#546c7d}th:first-child,td:first-child{text-align:left}
-input,select{display:block;margin:7px 0;accent-color:#08745f}input{width:170px}output{color:#08745f;font-weight:700}
-.scroll{overflow:auto}svg{display:block;width:100%}details{margin:18px 0}summary{cursor:pointer;font-weight:600}
-mark{background:#e2f6ee;color:#076654;border-radius:5px;padding:4px 8px;font-size:12px}footer{margin:22px 0;color:#5b7180;font-size:13px}
-@media(max-width:780px){.grid{grid-template-columns:1fr}.cards{grid-template-columns:1fr 1fr}main,header div{padding:15px}article,section{padding:13px}strong{font-size:23px}input{width:138px}}
+:root{--ink:#142d40;--dim:#52677b;--edge:#dfe6eb;--teal:#00786d;--ocean:#21628a;--bg:#f3f6f8;--amber:#ac5617}
+*{box-sizing:border-box}
+body{margin:0;color:var(--ink);font:14px/1.55 -apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC",Arial,sans-serif;font-variant-numeric:tabular-nums;background:var(--bg)}
+button,select,input{font:inherit;color:inherit;accent-color:var(--teal)}
+button,select{background:white;border:1px solid #cdd9e0;border-radius:7px;padding:8px 13px;cursor:pointer;font-weight:550}
+button:hover,select:hover{border-color:var(--teal);color:var(--teal)}
+button:disabled{opacity:.4;cursor:default}
+:focus-visible{outline:3px solid #f6ac48;outline-offset:2px}
+.primary{background:#006f67;color:white;border-color:#006f67}
+.primary:hover{background:#055f5a;color:white}
+aside{position:fixed;inset:0 auto 0 0;width:224px;background:#102a3b;color:#fff;padding:28px 16px;display:flex;flex-direction:column;overflow:auto}
+.brand,.line,.group,header,nav button,.meter,.keys,.op{display:flex;align-items:center;gap:10px}
+.brand{font-size:23px;font-weight:700;letter-spacing:-.75px;padding:0 8px;margin-bottom:42px}
+.brand small{font:12px monospace;color:#85b4be;letter-spacing:0}
+nav button{border:none;white-space:nowrap;background:none;width:100%;color:#bed0dd;text-align:left;border-radius:7px;margin:4px 0;font-weight:500;padding:12px}
+nav button:hover{background:#193c4e;color:white}
+nav button[aria-current=page]{background:#1e4a54;color:#a1f6dd}
+nav svg{width:19px;height:19px;flex-shrink:0}
+.sidehead,.eyebrow{font:600 11px/1.6 ui-monospace,monospace;letter-spacing:1.35px;text-transform:uppercase;color:#8aaabf;margin:0 12px 15px}
+.eyebrow{color:var(--teal);margin:0}
+aside footer{margin-top:auto;padding:34px 12px 0;color:#a5bcc9;font-size:12px}
+aside footer b{display:block;color:white;font-size:13px}
+main{margin-left:224px}
+header{background:#fff;border-bottom:1px solid var(--edge);padding:14px clamp(18px,3vw,52px);justify-content:space-between}
+header .keys{color:var(--dim);font-size:13px}
+.keys i{width:8px;height:8px;border-radius:50%;background:#169981;box-shadow:0 0 0 4px #e1f4ee;margin:0 5px}
+.group{flex-wrap:wrap;gap:8px}
+.line{justify-content:space-between;flex-wrap:wrap}
+#root{padding:28px clamp(18px,3vw,52px);max-width:1560px;margin:auto}
+h1,h2,h3,p{margin:0}
+h1{font-size:clamp(25px,2.45vw,36px);line-height:1.3;letter-spacing:-.9px;margin:5px 0}
+h2{font-size:17px;letter-spacing:-.3px}
+h3{font-size:14px}
+p,small,.faint{color:var(--dim)}
+small{display:block;font-size:12.5px;line-height:1.6}
+.pagehead{margin-bottom:21px}
+.grid,.cards{display:grid;gap:16px;grid-template-columns:repeat(2,minmax(0,1fr));margin-bottom:16px}
+.wide{grid-template-columns:minmax(0,1.4fr) minmax(310px,1fr)}
+.cards{grid-template-columns:repeat(4,minmax(0,1fr))}
+section,article{background:#fff;border:1px solid var(--edge);border-radius:12px;padding:20px 22px;min-width:0;box-shadow:0 2px 4px #17344203}
+article{margin-bottom:16px}
+section.kpi{padding:17px 19px}
+.kpi strong{display:block;font-size:clamp(24px,2.1vw,33px);font-weight:630;line-height:1.35;letter-spacing:-.8px;margin:4px 0}
+.kpi:first-child{background:#123b49;color:white;border-color:#123b49}
+.kpi:first-child small{color:#c2e4e3}
+.kpi:first-child strong{color:#8aefd4}
+.tag,output{display:inline-block;font-size:12px;color:var(--teal);background:#e7f6f1;font-weight:600;padding:3px 8px;border-radius:5px}
+.note{padding:12px 15px;background:#e5f3f1;color:#185e59;border-radius:7px;line-height:1.65;margin:16px 0 0}
+.insight{margin:16px 0;color:#2a5164}
+svg.chart{display:block;width:100%;max-height:260px;margin:9px auto 4px}
+.chart text{font-family:inherit;font-size:12px;fill:#566b7e}
+.meter{margin:18px 0 0;display:block}
+.track{height:9px;background:#eaf0f3;border-radius:3px;overflow:hidden;margin-top:6px}
+.track i{display:block;height:100%;background:#197f80;border-radius:3px}
+.track .wrap{background:#b9dcd9}
+.range{width:100%;margin:10px 0 0;cursor:pointer}
+.link{border:none;padding:4px 0;color:var(--teal);font-size:13px}
+.scroll{overflow:auto;margin-top:10px}
+table{width:100%;border-collapse:collapse;white-space:nowrap;font-size:13px}
+th,td{padding:11px 10px;text-align:right;border-bottom:1px solid #e9eef1}
+th{font-weight:500;color:var(--dim);background:#f5f8fa;font-size:12px}
+th:first-child,td:first-child{text-align:left}
+tr:last-child td{border:0}
+tbody tr:hover{background:#f3fbf9}
+.rowlabel{font-weight:600}
+.rule{display:grid;grid-template-columns:1.1fr 1fr auto;gap:20px;align-items:center;padding:16px 0;border-bottom:1px solid var(--edge)}
+.rule:last-child{border:none;padding-bottom:0}
+.rule input[type=checkbox]{width:17px;height:17px}
+.op button{padding:4px 10px}
+label{font-size:13px;font-weight:550}
+label select{display:block;width:100%;margin:7px 0}
+fieldset{border:none;padding:0;margin:0;min-width:0}
+.fields{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:15px;margin:19px 0}
+.summary{font-size:13px;border-top:1px solid var(--edge);padding-top:15px;margin-top:18px;color:var(--dim)}
+#root footer{margin:24px 0;font-size:12px;color:var(--dim)}
+summary{cursor:pointer;margin-top:12px}
+.muted{color:#8394a1}
+@media(max-width:1130px){aside{width:190px;padding:24px 9px}main{margin-left:190px}.wide{grid-template-columns:1fr 1fr}.cards,.grid{gap:12px}section,article,section.kpi{padding:15px}.brand{font-size:20px}nav button{font-size:13px}}
+@media(max-width:990px){aside{position:static;width:auto;padding:14px 16px 5px;display:block}.brand{margin:0 0 6px}aside footer,.sidehead{display:none}nav{display:flex;gap:4px;overflow:auto}nav button{width:auto;padding:9px 11px}main{margin:0}#root{padding-top:18px}header{padding:10px 18px}}
+@media(max-width:740px){.wide,.grid,.fields{grid-template-columns:1fr}.cards{grid-template-columns:repeat(2,minmax(0,1fr))}.rule{grid-template-columns:1fr auto;gap:8px}.rule fieldset{grid-area:2/1/3/3}#root{padding:17px 12px}header{padding:10px 12px;flex-wrap:wrap}header .keys{font-size:12px}button,select{font-size:13px;padding:7px 9px}.fields{gap:5px}.chart text{font-size:15px}small{font-size:12px}.pagehead{margin-bottom:14px}h2{font-size:16px}.kpi strong{font-size:23px}}
+@media print{aside,header,button,input{display:none}main{margin:0}section,article{break-inside:avoid}body{background:white}#root{padding:0}.scroll{overflow:visible}td,th{font-size:10px;padding:5px}}
 </style>
-<header><div><b>◩ &nbsp;RiskStudio</b><span>LOCAL LAB &nbsp; / &nbsp; SYNTHETIC DATA &nbsp; · &nbsp; v0.1</span></div></header>
-<main>
-<div class="row"><div><h1>Credit risk workbench</h1><p>12-month behavioural PD &nbsp; / &nbsp; Out-of-time validation &nbsp; / &nbsp; IFRS 9 sandbox</p></div><button id="save">Export run ↓</button></div>
-<section class="row">
-<label>Model features<select id="model"><option value="4">Full behavioural</option><option value="2">DPD + utilisation</option></select></label>
-<label>Downside weight · <output id="weightText"></output><input id="weight" type="range" min="0" max="80" value="20" step="5"></label>
-<label>LGD · <output id="lgdText"></output><input id="lgd" type="range" min="10" max="90" value="45" step="5"></label>
-<label>SICR ratio · <output id="ratioText"></output><input id="ratio" type="range" min="1.5" max="4" step=".25" value="2"></label>
-<button id="run">Run analysis →</button></section>
-<div id="result" aria-live="polite"></div>
-<footer>Research demo · Entirely synthetic loans · All calculations run in this browser. No personal data or API calls. For education only. Not intended for lending or financial reporting.</footer>
-</main>
-<script>
+</head>
+<body>
+<aside>
+<div class="brand"><svg width="32" height="32" viewBox="0 0 32 32" aria-hidden="true"><path d="M2 27V5h9L2 14M9 27V17L22 4h9L9 27" fill="#75e4c6"/><path d="m19 21 6-6 6 12h-9z" fill="#f3fbff"/></svg>RiskStudio <small>v0.2</small></div>
+<div class="sidehead">Workspace</div>
+<nav id="nav"></nav>
+<footer><b>Liwu Dong</b>Credit risk analytics<br>© 2026 Liwu Dong</footer>
+</aside>
+<main><header id="bar"></header><div id="root"></div></main>
+<script id="engine">
+// RiskStudio 0.2 · Liwu Dong · https://github.com/Live5/RiskStudio
+'use strict';
+const Studio = (() => {
+const provenance={author:'Liwu Dong',project:'RiskStudio',version:'0.2',repository:'https://github.com/Live5/RiskStudio',officialUrl:'https://live5.github.io/privatesample/#riskstudio'};
+
 // Each snapshot contains independent performing loans with 36 months remaining.
 const sigmoid = z => 1/(1+Math.exp(-z));
 const sum = a => a.reduce((s,v)=>s+v,0);
@@ -118,93 +186,357 @@ function impair(rows,down,lgd,ratio){
   }
   return {stages,scenarios,ecl:sum(stages.map(s=>s.ecl))};
 }
-function experiment(k,down,lgd,ratio){
-  const train=sample(41,6000,0),test=sample(73,3000,.12);
-  const b=fit(train,k);
-  for(const r of train.concat(test))r.p=sigmoid(dot(r.x,b));
-  const ordered=test.slice().sort((a,b)=>a.p-b.p);
-  const bands=Array.from({length:5},(_,i)=>{
-    const rows=ordered.slice(i*600,i*600+600);
-    return {band:i+1,n:rows.length,pd:mean(rows.map(r=>r.p)),rate:mean(rows.map(r=>r.y))};
+// Fixed business bins. Each lower bound is inclusive. Features are available at the snapshot.
+const features=[
+  {id:'dpd', cuts:[1,8,16,31,46], value:r=>r.dpd},
+  {id:'util',cuts:[20,40,60,80,90],value:r=>(r.x[2]+1)*50},
+  {id:'miss',cuts:[1,2,3,4],value:r=>r.x[3]*2},
+  {id:'drop',cuts:[0,15,30,45,60],value:r=>Math.round(r.x[4]*50)}
+];
+const bucket=(v,cuts)=>cuts.filter(c=>v>=c).length;
+function profile(train,oot,f){
+  const bins=[...f.cuts,null].map((high,i)=>({low:f.cuts[i-1]??null,high,n:0,bad:0,oot:0}));
+  for(const r of train){
+    const cell=bins[bucket(f.value(r),f.cuts)];
+    cell.n++;
+    cell.bad+=r.y;
+  }
+  for(const r of oot)bins[bucket(f.value(r),f.cuts)].oot++;
+  const bad=sum(bins.map(b=>b.bad)),good=train.length-bad;
+  const share=(n,N)=>(n+.5)/(N+.5*bins.length);
+  for(const b of bins){
+    const g=share(b.n-b.bad,good),d=share(b.bad,bad);
+    const t=share(b.n,train.length),o=share(b.oot,oot.length);
+    b.woe=Math.log(g/d);
+    b.iv=(g-d)*b.woe;
+    b.psi=(o-t)*Math.log(o/t);
+    b.rate=b.n?b.bad/b.n:null;
+  }
+  return {id:f.id, cuts:f.cuts, bins,iv:sum(bins.map(b=>b.iv)),psi:sum(bins.map(b=>b.psi))};
+}
+const models=['full','compact','woe'];
+const rules={
+  dpd:{min:5,max:60,step:5,hit:(r,t)=>r.dpd>=t},
+  miss:{min:1,max:5,step:1,hit:(r,t)=>r.x[3]*2>=t},
+  util:{min:50,max:100,step:1,hit:(r,t)=>features[1].value(r)>=t},
+  pd:{min:2,max:40,step:1,hit:(r,t)=>r.p*100>=t}
+};
+const ids=Object.keys(rules);
+const baseline={model:'full',dpd:30,miss:3,util:95,pd:12,order:ids,off:[]};
+const defaults={...baseline,dpd:35,miss:3,util:92,pd:16,down:20,lgd:45,ratio:2};
+function validate(c){
+  const specs={...rules,down:{min:0,max:80,step:5},lgd:{min:10,max:90,step:5},ratio:{min:1.5,max:4,step:.25}};
+  for(const [key,s] of Object.entries(specs)){
+    if(!Number.isFinite(c[key])||c[key]<s.min||c[key]>s.max||!Number.isInteger((c[key]-s.min)/s.step))throw Error('Invalid '+key);
+  }
+  if(!models.includes(c.model))throw Error('Invalid model');
+  for(const key of ['order','off']){
+    if(!Array.isArray(c[key])||c[key].some(v=>!ids.includes(v))||new Set(c[key]).size!==c[key].length)throw Error('Invalid '+key);
+  }
+  if(c.order.length!==ids.length)throw Error('Incomplete order');
+  if(Object.keys(c).some(k=>!Object.hasOwn(defaults,k)))throw Error('Unknown parameter');
+}
+function prepare(){
+  const train=sample(41,6000,0),validation=sample(58,2500,.05),oot=sample(73,3000,.12);
+  const profiles=features.map(f=>profile(train,oot,f));
+  const transform=r=>[1,...features.map((f,i)=>profiles[i].bins[bucket(f.value(r),f.cuts)].woe)];
+  const runs={};
+  for(const key of models){
+    const k=key==='compact'?2:4;
+    const encode=r=>key==='woe'?transform(r):r.x;
+    const b=fit(train.map(r=>({x:encode(r),y:r.y})),k);
+    const score=rows=>rows.map((r,i)=>({...r,id:i+1,p:sigmoid(dot(encode(r),b))}));
+    const rows=score(oot);
+    runs[key]={rows,coefficients:b.map((value,i)=>[key==='woe'&&i?'WOE '+features[i-1].id:names[i],value]),
+      development:evaluate(score(train)),validation:evaluate(score(validation))};
+  }
+  return {profiles,runs};
+}
+function group(rows){
+  const n=rows.length,bad=sum(rows.map(r=>r.y)),ead=sum(rows.map(r=>r.ead));
+  return {n,bad,ead,badEad:sum(rows.map(r=>r.ead*r.y)),rate:n?bad/n:null,pd:n?mean(rows.map(r=>r.p)):null};
+}
+function hits(r,c){
+  return c.order.filter(id=>!c.off.includes(id)&&rules[id].hit(r,c[id]));
+}
+function replay(rows,ref,c){
+  const records=rows.map((r,i)=>{
+    if(r.id!==ref[i].id)throw Error('Cohort mismatch');
+    return {r,old:hits(ref[i],baseline),now:hits(r,c)};
   });
-  return {version:'0.1',synthetic:true,inputs:{k,down,lgd,ratio,eir:.05,years:3,seeds:[41,73]},
-    coefficients:b.map((value,i)=>[names[i],value]),development:evaluate(train),oot:evaluate(test),bands,
-    impairment:impair(test,down,lgd,ratio)};
+  const subset=fn=>group(records.filter(fn).map(x=>x.r));
+  const reason=c.order.map(id=>{
+    const any=subset(x=>x.now.includes(id)),primary=subset(x=>x.now[0]===id),exclusive=subset(x=>x.now[0]===id&&x.now.length===1);
+    const overlap=Object.fromEntries(c.order.map(j=>[j,records.filter(x=>x.now.includes(id)&&x.now.includes(j)).length]));
+    return {id,any,primary,exclusive,overlap,previous:subset(x=>x.old[0]===id).n};
+  });
+  const oldPass=group(ref.filter(r=>!hits(r,baseline).length)),pass=subset(x=>!x.now.length);
+  const swap=[0,1,2,3].map(k=>subset(x=>(x.old.length?2:0)+(x.now.length?1:0)===k));
+  const multi=records.filter(x=>x.now.length>1).length;
+  const cases=records.filter(x=>x.now.length>1||!!x.old.length!==!!x.now.length).slice(0,12)
+    .map(({r,old,now})=>({id:r.id,old,now,dpd:r.dpd,util:features[1].value(r),miss:r.x[3]*2,pd:r.p}));
+  if(sum(reason.map(o=>o.primary.n))+pass.n!==rows.length||swap[2].n-swap[1].n!==pass.n-oldPass.n)throw Error('Policy totals disagree');
+  return {oldPass,pass,swap,reason,multi,cases};
+}
+function frontier(rows,c){
+  const eligible=rows.filter(r=>!hits(r,{...c,off:[...c.off,'pd']}).length);
+  return Array.from({length:39},(_,i)=>{
+    const cutoff=i+2;
+    return {cutoff,...group(eligible.filter(r=>!rules.pd.hit(r,cutoff)))};
+  });
+}
+// Four illustrative reason codes for reporting only. These flags do not change a decision.
+const catalogue=['B01','B02','B03','B04'];
+function reasonCode(status,business,owner){
+  if(status!=='declined')return {primary:null,all:[]};
+  const lowB=business==='low',lowP=owner==='low';
+  const all=catalogue.filter((_,i)=>[business==='missing',lowB&&lowP,lowB,lowP][i]);
+  return {primary:all[0]||'UNMAPPED',all};
+}
+
+// Separate first-payment cohorts. Hold old weights fixed, then change the mix.
+function attribute(cells){
+  const totals=[0,1].map(i=>sum(cells.map(x=>x.n[i])));
+  if(cells.some(x=>x.n.some(n=>n<=0)))throw Error('No common support');
+  const rate=[0,1].map(i=>sum(cells.map(x=>x.bad[i]))/totals[i]);
+  const fixed=sum(cells.map(x=>x.n[0]/totals[0]*x.bad[1]/x.n[1]));
+  return {cells,totals,rate,fixed,within:fixed-rate[0],mix:rate[1]-fixed};
+}
+function run(c={},data){
+  c={...defaults,...c};
+  validate(c);
+  data=data||prepare();
+  const {rows,coefficients,development,validation}=data.runs[c.model];
+  const compare=models.map(key=>({key,...data.runs[key].validation}));
+  const selected=compare.slice().sort((a,b)=>a.brier-b.brier)[0].key;
+  const sorted=rows.slice().sort((a,b)=>a.p-b.p||a.id-b.id);
+  const bands=Array.from({length:5},(_,i)=>({band:i+1,...group(sorted.slice(i*600,i*600+600))}));
+  const impairment=impair(rows,c.down/100,c.lgd/100,c.ratio);
+  if(Math.abs(impairment.ecl-sum(impairment.scenarios.map(s=>s.weight*s.ecl)))>.01)throw Error('ECL totals disagree');
+  return {version:provenance.version,provenance,synthetic:true,inputs:c,baseline,
+    cohorts:[['2022-12',41,6000],['2024-01',58,2500],['2025-02',73,3000]],
+    profiles:data.profiles,compare,selected,coefficients,development,validation,oot:evaluate(rows),bands,
+    policy:replay(rows,data.runs.full.rows,c),sweep:frontier(rows,c),impairment,
+    fpd:attribute([{id:'new',n:[2500,4500],bad:[125,234]},{id:'returning',n:[7500,5500],bad:[75,66]}])};
+}
+return {catalogue,reasonCode,run,prepare,validate,models,rules,defaults,baseline,features,evaluate,hits,attribute,curve};
+})();
+if(typeof module!=='undefined'&&module.exports){
+  module.exports=Studio;
+  if(require.main===module){
+    const path=process.argv[2];
+    const options=path?JSON.parse(require('node:fs').readFileSync(path,'utf8')):{};
+    if(!options||Array.isArray(options)||typeof options!=='object')throw Error('Supply a JSON object');
+    console.log(JSON.stringify(Studio.run(options),null,2));
+  }
 }
 </script>
 <script>
+'use strict';
 const el=id=>document.getElementById(id);
-const pct=x=>(100*x).toFixed(2)+'%';
-const cash=x=>'$'+Math.round(x).toLocaleString('en-US');
-const table=(headers,rows)=>'<div class="scroll"><table><thead><tr>'+headers.map(h=>'<th>'+h+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
-function chart(bands){
-  const ceiling=Math.max(...bands.map(r=>Math.max(r.rate,r.pd)))*1.15;
-  let svg='<svg viewBox="0 0 460 203" role="img" aria-label="Average PD and observed default rate by ascending score quintile">';
-  bands.forEach((b,i)=>{
-    const x=14+i*90;
-    [b.pd,b.rate].forEach((v,j)=>{
-      const h=144*v/ceiling;
-      svg+='<rect x="'+(x+32*j)+'" y="'+(170-h)+'" width="28" height="'+h+'" rx="3" fill="'+(j?'#143f60':'#0d997f')+'"><title>'+pct(v)+'</title></rect>';
-    });
-    svg+='<text text-anchor="middle" x="'+(x+30)+'" y="193" fill="#506779">Q'+(i+1)+'</text>';
-    svg+='<text text-anchor="middle" font-size="13" x="'+(x+30)+'" y="'+(160-Math.max(b.pd,b.rate)*144/ceiling)+'">'+pct(b.rate)+'</text>';
-  });
-  return svg+'</svg>';
+const data=Studio.prepare();
+let config=structuredClone(Studio.defaults),result=Studio.run(config,data);
+let page=0,feature=0,zh=navigator.language.startsWith('zh');
+let example=['declined','low','low'];
+const t=(en,cn)=>zh?cn:en;
+const fmt=n=>n.toLocaleString('en-US');
+const pct=(x,d=2)=>x==null?'—':(x*100).toFixed(d)+'%';
+const num=(x,d=4)=>x==null?'—':x.toFixed(d);
+const usd=x=>'$'+fmt(Math.round(x));
+const pp=x=>(x>0?'+':'')+(x*100).toFixed(2)+t(' pp',' 个百分点');
+const tag=s=>'<span class="tag">'+s+'</span>';
+const table=(heads,rows)=>'<div class="scroll"><table><thead><tr>'+heads.map(x=>'<th>'+x+'</th>').join('')+'</tr></thead><tbody>'+rows.map(row=>'<tr>'+row.map(x=>'<td>'+x+'</td>').join('')+'</tr>').join('')+'</tbody></table></div>';
+const cards=items=>'<div class="cards">'+items.map(([title,value,caption])=>'<section class="kpi"><small>'+title+'</small><strong>'+value+'</strong><small>'+caption+'</small></section>').join('')+'</div>';
+const line=(l,r)=>'<div class="line">'+l+r+'</div>';
+const title=(s,r='')=>line('<h2>'+s+'</h2>',r);
+const note=s=>'<div class="note">'+s+'</div>';
+const jump=(i,label)=>'<button class="link" data-page="'+i+'">'+label+' →</button>';
+const select=(id,value,items)=>'<select id="'+id+'" data-select="'+id+'">'+items.map(([key,text])=>'<option value="'+key+'" '+(key===value?'selected':'')+'>'+text+'</option>').join('')+'</select>';
+const names=()=>[t('Policy replay','策略回测'),t('Rule analysis','规则分析'),t('Decline codes','拒绝原因'),t('Feature bins','特征分箱'),t('PD models','PD 建模'),t('FPD attribution','首逾归因'),t('IFRS 9 scenarios','IFRS 9 情景')];
+const label=k=>({dpd:t('Current DPD','当前逾期天数'),miss:t('Missed payments','历史未按期还款次数'),util:t('Utilisation','额度使用率'),drop:t('Score decline','评分下降幅度'),pd:t('12-month PD','12 个月 PD'),full:t('Full logistic','全变量 LR'),compact:t('Compact logistic','双变量 LR'),woe:t('WOE logistic','WOE 逻辑回归')})[k];
+const units=k=>['util','pd','lgd','down'].includes(k)?'%':k==='ratio'?'×':'';
+const swapLabels=()=>[t('Pass → Pass','持续放行'),t('Pass → Decline','新增拦截'),t('Decline → Pass','新增放行'),t('Decline → Decline','持续拦截')];
+function slider(k,text,spec=Studio.rules[k]){
+  return '<fieldset>'+line('<label for="'+k+'">'+text+'</label>','<output id="out-'+k+'">'+config[k]+units(k)+'</output>')+
+    '<input class="range" type="range" id="'+k+'" min="'+spec.min+'" max="'+spec.max+'" step="'+spec.step+'" value="'+config[k]+'"></fieldset>';
 }
-let report;
-function render(){
-  const k=+el('model').value,d=+el('weight').value/100,l=+el('lgd').value/100,r=+el('ratio').value;
-  report=experiment(k,d,l,r);
-  report.provenance={"author": "Liwu Dong", "project": "RiskStudio", "repository": "https://github.com/Live5/RiskStudio", "officialUrl": "https://live5.github.io/privatesample/#riskstudio"};
-  report.provenance.version=report.version;
-  const {oot:o,development:t,impairment:m,bands,coefficients}=report;
-  if(Math.abs(m.ecl-sum(m.scenarios.map(s=>s.weight*s.ecl)))>.01)throw Error("ECL totals disagree");
-  const card=(title,value,hint)=>`<article><small>${title}</small><strong>${value}</strong><small>${hint}</small></article>`;
-  el('result').innerHTML=`
-  <small>RiskStudio v${report.version} · ${report.provenance.author}</small>
-  <div class="grid cards">
-  ${card('Observed default rate',pct(o.rate),o.defaults+' / 3,000 OOT loans')}
-  ${card('Mean 12M PD',pct(o.pd),'O/E '+o.oe.toFixed(3))}
-  ${card('Stage 2 share',pct(m.stages[1].n/o.n),m.stages[1].n+' loans')}
-  ${card('Weighted ECL',cash(m.ecl),pct(m.ecl/sum(m.stages.map(s=>s.ead)))+' of exposure')}
-  </div>
-  <div class="grid"><article><h2>01 &nbsp; Default rate by risk band</h2>
-  <small><span style="color:#08745f">■ Predicted PD</span>　<span style="color:#143f60">■ Observed</span>　600 loans per band</small>
-  ${chart(bands)}
-  <p>The highest-risk fifth accounts for ${pct(bands[4].rate*600/o.defaults)} of observed defaults.</p></article>
-  <article><h2>02 &nbsp; Logistic regression</h2>
-  ${table(['Metric','Dev · Dec 2022','OOT · Dec 2024'],[['Loans',t.n,o.n],...['auc','ks','brier','oe'].map(key=>[key==='oe'?'O/E':key.toUpperCase(),t[key].toFixed(4),o[key].toFixed(4)])])}
-  <p>Observed defaults were ${pct(Math.abs(o.oe-1))} ${o.oe>1?'above':'below'} the predicted count in the holdout.</p>
-  </article></div>
-  <section><div class="row"><h2>03 &nbsp; IFRS 9 scenario analysis</h2><mark>Illustrative · 36 months remaining</mark></div>
-  <p>Average cumulative PD by horizon and unweighted loss per scenario</p>
-  ${table(['Scenario','Weight','12M','24M','36M','ECL'],m.scenarios.map(s=>[s.name,Math.round(s.weight*100)+'%',...s.pd.map(pct),cash(s.ecl)]))}
-  <h2 style="margin-top:24px">Stage allocation</h2>
-  ${table(['Horizon','Loans','Exposure','Weighted ECL'],m.stages.map(s=>['Stage '+s.stage+(s.stage===1?' · 12M':' · Lifetime'),s.n,cash(s.ead),cash(s.ecl)]))}
-  <details><summary>Assumptions and limitations</summary>
-  <p>The target is reaching 90+ DPD in the next 12 months. Both cohorts have complete outcomes. Current accounts and arrears up to 59 days are included. Stage 3 is excluded.</p>
-  <p>Stage 2 if DPD exceeds 30 or scenario-weighted lifetime PD reaches ${r}× the synthetic origination benchmark for the same remaining horizon. This is a sample policy. No qualitative overrides or cures.</p>
-  <p>Constant annual conditional PD by scenario with odds multipliers 0.75 / 1 / 1.8. Fixed EAD, ${pct(l)} LGD and 5% effective annual interest rate. Losses are discounted at year-end. Stage 1 uses first-year default events only. Stage 2 uses all three years.</p></details></section>
-  <details><summary>Run log &amp; coefficients · ${k} features</summary>
-  <p>Generated 9,000 synthetic loans → fitted on 6,000 development loans → scored 3,000 later loans → calculated 3 scenarios → reconciled stage totals.</p>
-  ${table(['Input','Coefficient'],coefficients.map(([name,v])=>[name,v.toFixed(5)]))}
-  </details>`;
-  el('save').disabled=false;
-  el('run').textContent='Re-run analysis →';
+function bar(name,v,max,caption,secondary){
+  const w=max?100*v/max:0;
+  return '<div class="meter">'+line('<span>'+name+'</span>','<b>'+caption+'</b>')+'<div class="track">'+
+    (secondary==null?'<i style="width:'+w+'%"></i>':'<i class="wrap" style="width:'+w+'%"><i style="width:'+(v?secondary/v*100:0)+'%"></i></i>')+'</div></div>';
 }
-function pending(){
-  for(const id of ['weight','lgd','ratio'])el(id+'Text').textContent=el(id).value+(id==='ratio'?'×':'%');
-  el('run').textContent='Apply & run →';
-  el('save').disabled=true;
-  el('result').innerHTML='<section>Inputs changed. Run analysis to refresh results.</section>';
+const svg=(s,label)=>'<svg class="chart" viewBox="0 0 510 218" role="img" aria-label="'+label+'">'+s+'</svg>';
+function curvePlot(a){
+  const low=Math.floor(Math.min(...a.map(r=>r.n))/300)*10-5,high=Math.min(100,Math.ceil(Math.max(...a.map(r=>r.n))/300)*10+5);
+  const x=i=>52+11.45*i,y=n=>181-(n/30-low)*156/(high-low);
+  const point=a[config.pd-2],cx=x(config.pd-2),cy=y(point.n);
+  const poly=a.map((r,i)=>x(i)+','+y(r.n)).join(' ');
+  let s='<defs><linearGradient id="fade" x1="0" x2="0" y1="0" y2="1"><stop stop-color="#35b694" stop-opacity=".24"/><stop offset="1" stop-color="#35b694" stop-opacity=".02"/></linearGradient></defs>';
+  for(let i=0;i<=4;i++){
+    const val=low+(high-low)*i/4,yy=y(val*30);
+    s+='<path d="M52 '+yy+'H487" stroke="#dce6eb" stroke-dasharray="4 3"/><text x="43" y="'+(yy+4)+'" text-anchor="end">'+val+'%</text>';
+  }
+  for(const i of [0,6,14,22,30,38])s+='<text x="'+x(i)+'" y="205" text-anchor="middle">'+(i+2)+'%</text>';
+  s+='<polygon points="52,181 '+poly+' 487,181" fill="url(#fade)"/><polyline points="'+poly+'" stroke="#008673" fill="none" stroke-width="3"/>';
+  s+='<path d="M'+cx+' '+cy+'V181" stroke="#008673" stroke-dasharray="3 3"/><circle cx="'+cx+'" cy="'+cy+'" r="5.5" stroke="white" stroke-width="2" fill="#007c6f"/>';
+  const bx=Math.min(445,Math.max(70,cx)),by=cy<40?cy+24:cy-20;
+  s+='<rect x="'+(bx-33)+'" y="'+(by-14)+'" width="66" height="25" rx="5" fill="#15384c"/><text style="fill:white" x="'+bx+'" y="'+(by+3)+'" text-anchor="middle">'+pct(point.n/3000)+'</text>';
+  return svg(s,t('Approval rate by PD cutoff','不同 PD 阈值下的通过率'));
 }
-for(const id of ['weight','lgd','ratio','model'])el(id).oninput=pending;
-el('run').onclick=render;
-el('save').onclick=()=>{
+function overview(){
+  const p=result.policy,a=p.pass,b=p.oldPass,n=result.oot.n;
+  const disabled=config.off.includes('pd');
+  const reasons=p.reason.slice().sort((a,b)=>b.primary.n-a.primary.n);
+  return cards([
+    [t('Approval rate','通过率'),pct(a.n/n),pp((a.n-b.n)/n)+t(' vs base',' · 相对基准')],
+    [t('Default rate · passed','放行组违约率'),pct(a.rate),a.bad+' / '+fmt(a.n)+t(' passed',' 笔放行')],
+    [t('Newly passed','新增放行'),fmt(p.swap[2].n),usd(p.swap[2].ead)+' EAD'],
+    [t('Newly blocked','新增拦截'),fmt(p.swap[1].n),usd(p.swap[1].ead)+' EAD']
+  ])+'<div class="grid wide"><section>'+title(t('Approval by PD cutoff','PD 阈值与通过率'),tag(label(config.model)))+
+  '<small>'+t('Other candidate rules held fixed · 2% to 40%','固定其余候选规则 · PD 阈值从 2% 到 40%')+'</small>'+curvePlot(result.sweep)+
+  (disabled?line(t('PD rule is off. Curve assumes it is on.','PD 规则已停用，曲线按启用时测算。'),jump(1,t('Edit','编辑'))):slider('pd',t('Decline at or above','PD 大于或等于该值时拦截')))+
+  '</section><section>'+title(t('Primary decline reasons','主要拒绝原因'),jump(1,t('Edit rules','编辑规则')))+
+  '<small>'+t('First matching rule per declined case','每笔拦截按优先级归入首个命中规则')+'</small>'+
+  reasons.map(r=>bar(label(r.id),r.primary.n,n-a.n,fmt(r.primary.n)+' · '+pct(n===a.n?null:r.primary.n/(n-a.n),1))).join('')+
+  '<div class="summary">'+t('Multiple rules hit on ','多规则同时命中 ')+fmt(p.multi)+t(' of ',' 笔，共 ')+fmt(n-a.n)+t(' declined cases.',' 笔拦截。')+'</div></section></div>'+
+  '<article>'+title(t('Policy migration','新旧策略置换分析'),tag(t('Base → Candidate','基准 → 候选')))+
+  table([t('Decision','决策迁移'),t('Accounts','账户数'),t('Exposure','风险敞口'),t('Defaults','违约数'),t('Default rate','违约率'),t('Defaulted EAD','违约敞口')],p.swap.map((r,i)=>[swapLabels()[i],fmt(r.n),usd(r.ead),r.bad,pct(r.rate),usd(r.badEad)]))+
+  note(t('The base passed ','基准放行 ')+fmt(b.n)+t(' accounts at a ',' 笔，违约率 ')+pct(b.rate)+t(' default rate. The candidate passed ','。候选放行 ')+fmt(a.n)+t('. Outcomes are simulated for all accounts, including declines.',' 笔。本例所有账户均有合成表现，实际拒绝客户通常缺少后续表现。'))+'</article>';
+}
+function ruleView(){
+  const p=result.policy;
+  const controls=config.order.map((k,i)=>'<div class="rule"><label class="group"><input type="checkbox" data-toggle="'+k+'" '+(!config.off.includes(k)?'checked':'')+'>'+ (i+1)+' · '+label(k)+'</label>'+
+    slider(k,t('Base ≥ ','基准 ≥ ')+Studio.baseline[k]+units(k)+t('  /  Candidate ≥','  /  候选 ≥'))+
+    '<div class="op">'+[-1,1].map(d=>'<button aria-label="'+label(k)+(d<0?t(' up','上移'):t(' down','下移'))+'" data-move="'+i+','+d+'" '+(i+d<0||i+d>3?'disabled':'')+'>'+(d<0?'↑':'↓')+'</button>').join('')+'</div></div>').join('');
+  return '<article>'+title(t('Candidate rules','候选策略规则'),jump(0,t('View migration','查看置换结果')))+
+  '<small>'+t('Any hit blocks the case. Reordering changes attribution only. Base uses the full logistic model.','任一规则命中即拦截。调整顺序仅改变主因归属。基准使用全变量 LR。')+'</small>'+controls+
+  note(t('Candidate approvals ','候选通过率 ')+pct(p.pass.n/3000)+' · '+fmt(3000-p.pass.n)+t(' declines · ',' 笔拦截 · ')+fmt(p.multi)+t(' multi-hit',' 笔多重命中'))+'</article>'+
+  '<article>'+title(t('Incremental rule coverage','规则增量贡献'))+table([t('Rule','规则'),t('All hits','全部命中'),t('Primary','主因命中'),t('Exclusive','单独命中'),t('Primary EAD','主因敞口'),t('Primary DR','主因违约率')],p.reason.map(r=>[label(r.id),r.any.n,r.primary.n,r.exclusive.n,usd(r.primary.ead),pct(r.primary.rate)]))+
+  '<small>'+t('Primary counts exclude earlier hits. Exclusive counts show how many cases would pass if only this rule were removed.','主因命中剔除前序规则已拦截的账户。单独命中代表仅移除此规则可新增放行的笔数。')+'</small></article>'+
+  '<article>'+title(t('Pairwise overlap','规则交叉命中'))+table([t('Accounts','笔数'),...config.order.map(label)],p.reason.map(r=>[label(r.id),...config.order.map(k=>'<span class="tag" style="background:rgba(31,163,139,'+(.04+.27*r.overlap[k]/Math.max(1,r.any.n))+')">'+r.overlap[k]+'</span>')]))+
+  '<details><summary>'+t('Inspect up to 12 changed or multi-hit cases','查看决策变化或多重命中样例（最多 12 笔）')+'</summary>'+
+  table(['ID','DPD',t('Misses','未按期还款'),t('Utilisation','使用率'),'PD',t('Base hits','基准命中'),t('Candidate hits','候选命中')],p.cases.map(x=>[x.id,x.dpd,x.miss,num(x.util,2)+'%',pct(x.pd),x.old.map(label).join(' → ')||'—',x.now.map(label).join(' → ')||'—']))+'</details></article>';
+}
+function codes(){
+  const labels={B01:t('Business file missing','企业征信缺失'),B02:t('Both scores below cutoff','企业及个人评分均偏低'),B03:t('Business score below cutoff','企业评分偏低'),B04:t('Personal score below cutoff','个人评分偏低'),UNMAPPED:t('No matching reason','暂无匹配原因')};
+  const options=[['low',t('Below cutoff','低于阈值')],['ok',t('At or above cutoff','达到或超过阈值')]];
+  const r=Studio.reasonCode(...example);
+  const field=(i,s,o)=>'<label>'+s+select('case'+i,example[i],o)+'</label>';
+  return '<article>'+title(t('Reason code simulator','拒绝原因模拟'),tag(t('4 examples','4 个示例')))+
+  '<p>'+t('Review a completed application. Changing a reason never changes its decision.','用于已完成审批的申请。改变原因归属不会改变审批结果。')+'</p><div class="fields">'+
+  field(0,t('Decision','审批结果'),[['declined',t('Declined','拒绝')],['approved',t('Approved','通过')]])+
+  field(1,t('Business credit','企业征信'),[...options,['missing',t('No file','未匹配到档案')]])+
+  field(2,t('Personal score','个人评分'),options)+'</div>'+
+  '<div class="grid"><section class="kpi"><small>'+t('Primary reason','主拒绝原因')+'</small><strong>'+(r.primary||'—')+'</strong><small>'+(labels[r.primary]||t('Approved case','已通过，不归因'))+'</small></section>'+
+  '<section>'+title(t('All matching codes','全部匹配原因'))+'<p class="insight">'+(r.all.map(k=>tag(k)+' '+labels[k]).join('<br>')||'—')+'</p></section></div>'+
+  note(t('B02 summarises two low scores. Individual hits are kept for diagnostics. Missing data never counts as a low score.','双低时 B02 为主因，同时保留两个单项命中。缺失评分不计为低分。'))+'</article>'+
+  '<article>'+title(t('Illustrative precedence','示例归因顺序'))+table([t('Priority','优先级'),t('Code','代码'),t('Reason','原因'),t('Matched','本例命中')],Studio.catalogue.map((k,i)=>[i+1,k,labels[k],r.all.includes(k)?tag('✓'):'—']))+'<small>'+t('Standalone application example. The account policy simulation uses a separate set of behavioural rules.','此处为独立的申请归因示例。存量账户回测使用另一组行为规则。')+'</small></article>';
+}
+function bins(){
+  const f=result.profiles[feature],pctUnit=f.id==='util'?'%':'';
+  const name=b=>b.low===null?'&lt; '+b.high+pctUnit:b.high===null?'≥ '+b.low+pctUnit:'['+b.low+', '+b.high+')'+pctUnit;
+  return '<article>'+title(t('Feature stability','变量稳定性'),tag('DEV → OOT'))+table([t('Feature','变量'),t('Bins','箱数'),'IV · DEV','PSI',t('Explore','明细')],result.profiles.map((x,i)=>[label(x.id),x.bins.length,num(x.iv),num(x.psi),'<button data-bin="'+i+'" '+(i===feature?'class="primary"':'')+'>'+t('Inspect','查看')+'</button>']))+'</article>'+
+  '<article>'+title(label(f.id),tag(t('Training bad rate','训练集违约率')))+f.bins.map(b=>bar(name(b),b.rate,Math.max(...f.bins.map(x=>x.rate)),pct(b.rate))).join('')+
+  table([t('Interval','区间'),'DEV n','OOT n',t('DEV defaults','训练违约数'),'WOE','IV','PSI'],f.bins.map(b=>[name(b),b.n,b.oot,b.bad,num(b.woe,3),num(b.iv),num(b.psi)]))+
+  note(t('Fixed intervals include the lower bound. WOE uses the log ratio of good to bad shares with 0.5 smoothing. OOT counts enter PSI only.','固定分箱含下界、不含上界。WOE 为好坏样本分布占比之比的自然对数，计数加 0.5 平滑。OOT 分布仅用于计算 PSI。'))+'</article>';
+}
+function models(){
+  const r=result,o=r.oot;
+  return cards([['OOT AUC',num(o.auc),'3,000 '+t('accounts','笔账户')],['OOT KS',num(o.ks),t('Maximum separation','最大累计分布差')],['Brier',num(o.brier),t('Probability error','概率预测误差')],['O/E',num(o.oe,3),o.defaults+' / '+num(o.pd*o.n,1)]])+
+  '<article>'+title(t('Model comparison','模型对比'),tag('Validation · 2024-01'))+
+  table([t('Specification','模型'),'AUC','KS','Brier','O/E',t('For replay','用于回测')],r.compare.map(m=>[label(m.key)+(m.key===r.selected?' ✓':''),num(m.auc),num(m.ks),num(m.brier,5),num(m.oe,3),'<button data-model="'+m.key+'" '+(m.key===config.model?'class="primary"':'')+'>'+(m.key===config.model?t('Active','当前'):t('Use','切换'))+'</button>']))+
+  '<small>'+t('✓ Lowest validation Brier. All three models fit 6,000 development rows. Compact uses DPD and utilisation. Full and WOE add missed payments and score decline.','✓ 表示验证集 Brier 最低。三个模型均使用 6,000 笔训练样本。双变量使用 DPD 和使用率，全变量及 WOE 模型另加入未按期还款次数与评分降幅。')+'</small></article>'+
+  '<div class="grid"><section>'+title(t('Calibration by risk band','风险分组校准'),tag('OOT · 2025-02'))+'<small>'+t('Dark teal · observed   /   light teal · predicted','深色为实际违约率，浅色为预测 PD')+'</small>'+
+  r.bands.map(b=>'<div class="meter">'+line('Q'+b.band,pct(b.rate)+' / '+pct(b.pd))+
+    [b.rate,b.pd].map((v,i)=>'<div class="track"><i style="width:'+v/Math.max(...r.bands.flatMap(x=>[x.rate,x.pd]))*100+'%;background:'+(i?'#92cfc0':'#00786d')+'"></i></div>').join('')+'</div>').join('')+'</section>'+
+  '<section>'+title(t('Active coefficients','当前模型系数'),tag(label(config.model)))+
+  table([t('Input','输入'),'β'],r.coefficients.map(([n,v])=>[n,num(v,5)]))+
+  note(t('Observed ','实际违约率 ')+pct(o.rate)+t(' vs mean PD ','，平均 PD ')+pct(o.pd)+t('. Repeated model selection on OOT needs a new holdout.','。若据此反复选模，须另留独立测试集。'))+'</section></div>';
+}
+function fpd(){
+  const f=result.fpd;
+  return cards([[t('January FPD7','1 月 FPD7'),pct(f.rate[0]),'200 / 10,000'],[t('February FPD7','2 月 FPD7'),pct(f.rate[1]),'300 / 10,000'],[t('At January mix','按 1 月结构'),pct(f.fixed),t('February risks','2 月组内风险')],[t('Change','变化'),pp(f.rate[1]-f.rate[0]),t('February vs January','2 月对比 1 月')]])+
+  '<article>'+title(t('First-payment cohorts','首期到期客群'),tag(t('Separate example','独立示例')))+
+  table([t('Segment','客群'),t('Jan count','1 月笔数'),t('Jan FPD7','1 月首逾率'),t('Feb count','2 月笔数'),t('Feb FPD7','2 月首逾率'),t('Mix change','占比变化')],f.cells.map((c,i)=>[i?t('Returning','老客'):t('New','新客'),fmt(c.n[0]),pct(c.bad[0]/c.n[0]),fmt(c.n[1]),pct(c.bad[1]/c.n[1]),pp(c.n[1]/f.totals[1]-c.n[0]/f.totals[0])]))+
+  bar(t('Within segments','组内风险变化'),f.within,f.within+f.mix,pp(f.within))+bar(t('Customer mix','客群结构变化'),f.mix,f.within+f.mix,pp(f.mix))+
+  note(t('New customers rose from 25% to 45% of accounts. Hold January shares fixed and apply February rates first. This decomposition is descriptive.','新客占比从 25% 升至 45%。先固定 1 月权重，代入 2 月各组违约率。该分解用于描述变化，不代表因果关系。'))+
+  '<div class="summary">'+t('Only first instalments observed through day 7 are included. Numerator counts amounts still unpaid at the end of day 7, once per loan.','仅统计首期到期后已完整观察 7 天的贷款。分子为第 7 天结束时首期仍未结清的贷款笔数，每笔贷款仅计一次。')+'</div></article>';
+}
+function scenarios(){
+  const m=result.impairment,z=m.stages[1];
+  return cards([[t('Weighted ECL','加权 ECL'),usd(m.ecl),t('All OOT accounts','全量 OOT 账户')],[t('Stage 2 share','Stage 2 占比'),pct(z.n/3000),z.n+' / 3,000'],['Stage 1 ECL',usd(m.stages[0].ecl),'12M'],['Stage 2 ECL',usd(z.ecl),'Lifetime']])+
+  '<article>'+title(t('Scenario assumptions','情景假设'),'<button data-stress="1">'+t('Downside 50%','下行情景 50%')+'</button>')+
+  '<div class="fields">'+slider('down',t('Downside weight','下行权重'),{min:0,max:80,step:5})+slider('lgd','LGD',{min:10,max:90,step:5})+slider('ratio',t('SICR ratio','SICR 倍数'),{min:1.5,max:4,step:.25})+'</div>'+
+  table([t('Scenario','情景'),t('Weight','权重'),'PD 12M','PD 24M','PD 36M',t('Unweighted ECL','未加权 ECL')],m.scenarios.map((s,i)=>[t(s.name,['上行','基准','下行'][i]),pct(s.weight,0),...s.pd.map(x=>pct(x)),usd(s.ecl)]))+
+  '</article><article>'+title(t('Stage allocation','阶段分布'))+
+  table([t('Stage','阶段'),t('Accounts','账户数'),'EAD',t('Weighted ECL','加权 ECL')],m.stages.map(s=>['Stage '+s.stage,fmt(s.n),usd(s.ead),usd(s.ecl)]))+
+  note(t('Illustrative staging on all 3,000 accounts. Stage 2 when DPD > 30 or weighted lifetime PD reaches the specified multiple of origination lifetime PD. Flat annual conditional hazards, constant EAD, 5% discount rate. No Stage 3 or prepayments.','对全部 3,000 笔账户测算。示例规则为 DPD 超过 30 天或情景加权存续期 PD 达到初始同期限 PD 的设定倍数时转入 Stage 2。年度条件 PD 和 EAD 固定，折现率 5%，未考虑 Stage 3 及提前还款。'))+'</article>';
+}
+const icons=['M3 18V5M3 18H21M6 14l5-6 4 3 6-8','M3 6h5m4 0h9M3 17h10m4 0h4M8 3v6h4V3zM13 14v6h4v-6z','M4 4h16v16H4zM8 9h8M8 14h5','M3 20h18M5 17v-5h3v5M11 17V4h3v13M17 17V9h3v8','M4 19V4m0 15h17M6 16c8 0 6-10 14-10','M4 5h16v15H4zM4 10h16M8 3v4m8-4v4M8 14h2m4 0h2','M12 3 2 8l10 5 10-5zM2 12l10 5 10-5M2 16l10 5 10-5'];
+const icon=i=>'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+icons[i]+'"/></svg>';
+function render(focusId){
+  const nav=names();
+  document.documentElement.lang=zh?'zh-CN':'en';
+  el('nav').innerHTML=nav.map((x,i)=>'<button data-page="'+i+'" '+(i===page?'aria-current="page"':'')+'>'+icon(i)+x+'</button>').join('');
+  el('bar').innerHTML='<span class="keys"><i></i>'+t('Local session · Synthetic data','本地运行 · 合成数据')+'</span><div class="group"><button id="lang">'+t('中文','English')+'</button><button id="reset">'+t('Reset','重置')+'</button><button id="csv">CSV ↓</button><button class="primary" id="json">'+t('Export JSON','导出 JSON')+' ↓</button></div>';
+  const subtitles=[t('Compare the base and candidate on the same 3,000 OOT accounts.','基准与候选策略在同一批 3,000 笔时间外样本上回测。'),t('Test cutoffs, rule precedence and overlap.','调整阈值与优先级，查看规则重叠和独立贡献。'),t('Business and personal credit signals at application.','企业及个人征信信号的申请阶段归因。'),t('Inspect separation and population shift by interval.','按区间查看风险区分能力和客群分布变化。'),t('Target · 90+ DPD within the next 12 months.','目标变量为未来 12 个月内是否出现 90 天及以上逾期。'),t('Separate customer mix from changes in repayment behaviour.','区分客群结构变化和组内还款表现变化。'),t('Explore three-year default paths on the full holdout.','基于完整时间外样本测算三年违约路径。')];
+  const switcher=[0,1,4,6].includes(page)?'<label>'+t('Candidate model','候选模型')+select('model',config.model,Studio.models.map(k=>[k,label(k)]))+'</label>':'';
+  el('root').innerHTML='<div class="pagehead line"><div><div class="eyebrow">RiskStudio &nbsp; / &nbsp; 0'+(page+1)+'</div><h1>'+nav[page]+'</h1><p>'+subtitles[page]+'</p></div>'+switcher+'</div>'+
+    [overview,ruleView,codes,bins,models,fpd,scenarios][page]()+
+    '<footer>RiskStudio v0.2 · © 2026 Liwu Dong · '+t('Synthetic data for research only. No lending or financial reporting use.','基于业务场景的虚构数据，仅用于研究演示。')+'</footer>';
+  if(focusId)el(focusId)?.focus({preventScroll:true});
+}
+function update(id){
+  result=Studio.run(config,data);
+  render(id);
+}
+function exportReport(type){
+  const r=result,declineExample={status:example[0],business:example[1],personal:example[2],...Studio.reasonCode(...example)};
+  const rows=[['RiskStudio','v0.2','Liwu Dong','Synthetic example'],['Model',config.model],['Disabled',config.off.join('|')],['Rule','Threshold','Hits','Primary','Exclusive','Primary EAD']];
+  for(const a of r.policy.reason)rows.push([a.id,config[a.id],a.any.n,a.primary.n,a.exclusive.n,a.primary.ead]);
+  rows.push([],['Migration','N','Defaults','Rate','EAD','Defaulted EAD'],...r.policy.swap.map((a,i)=>[swapLabels()[i],a.n,a.bad,a.rate,a.ead,a.badEad]),
+    [],['Reason example',...example,declineExample.primary,declineExample.all.join('|')],[],['Feature','IV','PSI'],...r.profiles.map(x=>[x.id,x.iv,x.psi]),
+    [],['Period','Model','AUC','KS','Brier','O/E'],...[...r.compare,{...r.oot,key:config.model}].map((x,i)=>[i===3?'OOT':'Validation',x.key,x.auc,x.ks,x.brier,x.oe]),
+    [],['FPD7 Jan','Feb','Fixed mix','Within','Mix'],[...r.fpd.rate,r.fpd.fixed,r.fpd.within,r.fpd.mix],
+    [],['Downside %','LGD %','SICR multiple','ECL'],[config.down,config.lgd,config.ratio,r.impairment.ecl],['Stage','Accounts','EAD','ECL'],...r.impairment.stages.map(x=>[x.stage,x.n,x.ead,x.ecl]));
+  const csv='\uFEFF'+rows.map(row=>row.map(x=>'"'+String(x??'').replaceAll('"','""')+'"').join(',')).join('\r\n');
   const a=document.createElement('a');
-  a.href=URL.createObjectURL(new Blob([JSON.stringify(report,null,2)],{type:'application/json'}));
-  a.download='riskstudio-run.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000);
-};
-pending();render();
+  a.href=URL.createObjectURL(new Blob([type==='csv'?csv:JSON.stringify({...r,declineExample},null,2)],{type:type==='csv'?'text/csv;charset=utf-8':'application/json'}));
+  a.download='RiskStudio-0.2.'+type;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1500);
+}
+document.addEventListener('input',e=>{
+  const x=e.target;
+  if(x.type==='range')el('out-'+x.id).textContent=x.value+units(x.id);
+});
+document.addEventListener('change',e=>{
+  const x=e.target;
+  if(x.type==='range')config[x.id]=Number(x.value);
+  else if(x.id==='model')config.model=x.value;
+  else if(x.id.startsWith('case')){example[+x.id.slice(-1)]=x.value;render(x.id);return}
+  else if(x.dataset.toggle){
+    const key=x.dataset.toggle;
+    config.off=x.checked?config.off.filter(k=>k!==key):[...config.off,key];
+  }else return;
+  update(x.id);
+});
+document.addEventListener('click',e=>{
+  const b=e.target.closest('button');
+  if(!b)return;
+  const d=b.dataset;
+  if(b.id==='csv'||b.id==='json')return exportReport(b.id);
+  if(b.id==='lang'){zh=!zh;render('lang');return}
+  if(b.id==='reset'){config=structuredClone(Studio.defaults);feature=0;example=['declined','low','low']}
+  if(d.page!==undefined){page=+d.page;const left=el('nav').scrollLeft;render();el('nav').scrollLeft=left;window.scrollTo(0,0);return}
+  if(d.bin!==undefined){feature=+d.bin;render();return}
+  if(d.stress)config.down=50;
+  if(d.model)config.model=d.model;
+  if(d.move){
+    const [i,dir]=d.move.split(',').map(Number),a=config.order;
+    [a[i],a[i+dir]]=[a[i+dir],a[i]];
+  }
+  update();
+});
+render();
 </script>
+</body>
 </html>

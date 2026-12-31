@@ -1,0 +1,12 @@
+{
+  "model": "full",
+  "dpd": 35,
+  "miss": 3,
+  "util": 92,
+  "pd": 16,
+  "order": ["dpd", "miss", "util", "pd"],
+  "off": [],
+  "down": 20,
+  "lgd": 45,
+  "ratio": 2
+}
