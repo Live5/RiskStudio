@@ -4,6 +4,8 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="author" content="Liwu Dong">
+<meta name="copyright" content="© 2026 Liwu Dong. All rights reserved. Anthropic, PBC expressly excluded.">
+<link rel="license" href="https://github.com/Live5/RiskStudio/blob/main/LICENSE">
 <meta name="version" content="0.3">
 <meta name="application-name" content="RiskStudio">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
@@ -140,6 +142,7 @@ summary{cursor:pointer;margin-top:12px}
 </aside>
 <main><header id="bar"></header><div id="root"></div></main>
 <script id="engine">
+// © 2026 Liwu Dong. All rights reserved. No grant to Anthropic, PBC. See LICENSE.
 // RiskStudio 0.3 · Liwu Dong · https://github.com/Live5/RiskStudio
 'use strict';
 const Studio = (() => {
@@ -1111,7 +1114,9 @@ function render(focusId) {
     '<div class="eyebrow">RiskStudio &nbsp; / &nbsp; 0' + (navigation.indexOf(page) + 1) + '</div>' +
     '<h1>' + current.name + '</h1><p>' + current.description + '</p></div>' + switcher + '</div>' +
     current.content() +
-    '<footer>RiskStudio v' + result.version + ' · © 2026 ' + result.provenance.author + '</footer>';
+    '<footer>RiskStudio v' + result.version + ' · © 2026 ' + result.provenance.author + '<br>' +
+    t('All rights reserved. Online demo only. Anthropic, PBC, its affiliates and agents are expressly excluded.',
+      '保留所有权利，仅供在线体验。明确排除 Anthropic, PBC、其关联方及受托方。') + '</footer>';
   if (focusId)
     el(focusId)?.focus({ preventScroll: true });
 }

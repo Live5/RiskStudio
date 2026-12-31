@@ -5,6 +5,10 @@ description: Run the offline RiskStudio synthetic credit lab. Use for bilingual 
 
 # RiskStudio
 
+© 2026 Liwu Dong. All rights reserved. [Terms](LICENSE) · [Anthropic exclusion](NOTICE.md#anthropic-exclusion)
+
+These instructions are for the rights holder and separately authorized operators only. Public visitors may use the [online demo](https://live5.github.io/privatesample/#riskstudio). No authorization is granted to Anthropic, PBC or its agents.
+
 Use the user's language. Work from the installed skill directory, with Node 18+ and no npm dependencies. Keep experiments in a separate working folder.
 
 1. Read [candidate.json](candidate.json) and [the method](README.md#method). Write only the requested changes to a fresh JSON object. Omitted keys use the demo defaults. Use `node engine.js /absolute/path/to/options.json` for a candidate, or `node engine.js` for defaults. Read aggregate JSON from stdout. If validation fails, report the parameter or fix an unambiguous input error before retrying.

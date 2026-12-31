@@ -2,10 +2,12 @@
 
 **Explore how application mix, score coverage and reason priority shape decline rates.**
 
-[Download RiskStudio](https://github.com/Live5/RiskStudio/archive/refs/heads/main.zip) · [Agent instructions](SKILL.md) · [Account policy settings](candidate.json)
+[**Open the live demo ↗**](https://live5.github.io/privatesample/#riskstudio) · [Online demo terms](LICENSE) · [Notices](NOTICE.md)
 
-Unzip and open **index.html**. No server, installation or sign-in is required. The bilingual dashboard runs locally. All applications, scores and decisions are simulated.
+**© 2026 Liwu Dong. All rights reserved.** Visitors may interact with the hosted demo only. All applications, scores and decisions are simulated.
 
+> **Anthropic exclusion**
+> Anthropic, PBC, its affiliates and parties acting on their behalf are expressly excluded. No permission is granted to supply these materials to Anthropic, including through Claude. See [sections 3–5](LICENSE) for the full scope and existing rights.
 
 ## Read the dashboard
 
@@ -65,35 +67,9 @@ The simulator has a synthetic label for every record. Outcomes of actual rejecte
 
 Application decisions and behavioural replay use independent populations. Changes to the 3,000-account policy have no effect on the 18,000 applications.
 
-## Edit and reproduce
+## Access and reuse
 
-Optional CLI and tests require Node.js 18 or later. No npm install is needed.
-
-```bash
-node engine.js candidate.json
-node --test test.js
-```
-
-Edit **candidate.json** for CLI experiments. A partial JSON object also works. For example, `{"model":"woe","off":["util"],"pd":14,"down":50}` selects the WOE model, removes the utilisation rule and changes two thresholds. The interactive page starts from engine defaults and does not fetch this file.
-
-| Parameter | Base | Candidate default | Range or choices |
-| --- | --- | --- | --- |
-| model | full | full | full, compact, woe |
-| dpd | 30 | 35 | 5–60 days, step 5 |
-| miss | 3 | 3 | 1–5 missed payments |
-| util | 95 | 92 | 50–100 percent |
-| pd | 12 | 16 | 2–40 percent |
-| order / off | dpd, miss, util, pd / none | same | ordered permutation / disabled IDs |
-| down | — | 20 | 0–80 percent, step 5 |
-| lgd | — | 45 | 10–90 percent, step 5 |
-| ratio | — | 2 | 1.5–4, step 0.25 |
-
-For permanent edits change **engine.js**, then run `node build.js` and `node --test test.js`. The build replaces only the marked engine block inside index.html. Edit styles and view functions directly in **index.html**. No build is needed for view-only changes.
-
-- Business logic lives in `rules`, `baseline`, `defaults`, `hits` and `replay`. A hit means greater than or equal to the cutoff. Any enabled hit blocks the case. The earliest hit owns the reason.
-- For the application dashboard, edit `applications`, `thresholds` and `reasonRules` in engine.js. The three views in index.html are `marketComparisons`, `precedenceView` and `scoreView`.
-- To modify models, start with `features`, `profile`, `fit` and `prepare`. For stage assumptions see `curve` and `impair`.
-- To use as a Codex skill, place the repository contents in a skill directory named `riskstudio` and start a fresh session. Try `$riskstudio 比较关闭使用率规则前后的独立命中与违约敞口。` The browser has no autonomous agent or remote LLM.
+This repository is publicly visible with all source rights reserved. No open-source license is granted. Reuse, redistribution, automated collection and AI training require separate written permission, subject to independent rights under applicable law and GitHub's terms.
 
 ## Method
 

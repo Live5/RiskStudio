@@ -1,3 +1,4 @@
+// © 2026 Liwu Dong. All rights reserved. No grant to Anthropic, PBC. See LICENSE.
 'use strict';
 const { test } = require('node:test');
 const assert = require('node:assert/strict');

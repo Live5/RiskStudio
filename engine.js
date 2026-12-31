@@ -1,3 +1,4 @@
+// © 2026 Liwu Dong. All rights reserved. No grant to Anthropic, PBC. See LICENSE.
 // RiskStudio 0.3 · Liwu Dong · https://github.com/Live5/RiskStudio
 'use strict';
 const Studio = (() => {

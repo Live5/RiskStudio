@@ -1,0 +1,60 @@
+RiskStudio — Online Demo Terms
+Version 1.0 | 31 December 2026
+Copyright © 2026 Liwu Dong. All rights reserved.
+
+1. Scope
+
+These terms cover the RiskStudio materials owned by Liwu Dong, including
+the source code, interface, documentation, agent instructions, example
+configurations, visualizations and synthetic datasets. They also cover the
+RiskStudio component of the author's portfolio.
+
+2. Limited permission
+
+An individual who is not an excluded party may view and interact with the
+author's hosted demo through an ordinary web browser. This permission
+includes only the execution and temporary copies needed for that session.
+It is personal, non-transferable and non-sublicensable.
+
+Official demo: https://live5.github.io/privatesample/#riskstudio
+
+3. Anthropic exclusion
+
+No permission under these terms is granted to Anthropic, PBC, any entity
+that controls, is controlled by or is under common control with Anthropic,
+or any person or service acting on their behalf or at their direction.
+These excluded parties have no permission under these terms to access
+the demo or collect, copy, process or use any RiskStudio materials, either
+directly or through an intermediary.
+
+No visitor is authorized under these terms to supply RiskStudio materials
+to Anthropic or its affiliates, including through Claude, Claude Code,
+APIs, connectors, browser agents or third-party data providers.
+
+4. Reserved rights
+
+No source code license is granted. Uses outside section 2 require prior
+written permission from the rights holder. This includes retaining copies,
+running the software locally, modifying, redistributing, sublicensing,
+republishing, embedding elsewhere or offering a hosted version.
+
+No permission is granted for automated crawling, scraping, bulk collection,
+text and data mining, indexing for AI retrieval, dataset construction,
+model training, fine-tuning, distillation, benchmarking or evaluation.
+Rights over text and data mining are expressly reserved to the extent
+permitted by applicable law.
+
+5. Existing rights
+
+These terms do not limit rights independently granted by applicable law
+or the hosting platform's terms, including GitHub's public repository
+viewing and forking rights. They do not revoke any rights previously
+granted or claim ownership of third-party material. No endorsement or
+trademark rights are granted.
+
+6. Disclaimer
+
+The demo is provided as is, without warranties of accuracy, availability,
+merchantability, fitness for a particular purpose or non-infringement.
+To the extent permitted by law, the rights holder disclaims liability
+for losses arising from use of the materials.

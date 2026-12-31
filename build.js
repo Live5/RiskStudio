@@ -1,3 +1,4 @@
+// © 2026 Liwu Dong. All rights reserved. No grant to Anthropic, PBC. See LICENSE.
 // Sync the offline bundle after editing engine.js. No libraries or downloads.
 const fs = require('node:fs');
 const path = require('node:path');
