@@ -156,6 +156,9 @@ test('offline bundle matches engine and renders each view in both languages', ()
   click({}, 'reset');
   assert.match(ui.root.innerHTML,/5,520/);
   click({page:'7'});
+  assert.equal(ui.root.innerHTML.match(/class="flowStrip"/g).length,4);
+  assert.match(ui.root.innerHTML,/class="group flowLegend"/);
+  assert.doesNotMatch(ui.root.innerHTML,/class="stack"/);
   change('lab-market','MX');
   change('lab-product','line');
   change('lab-first','B');
