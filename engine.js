@@ -1,11 +1,11 @@
 // © 2026 Liwu Dong. All rights reserved. No grant to Anthropic, PBC. See LICENSE.
-// RiskStudio 0.3 · Liwu Dong · https://github.com/Live5/RiskStudio
+// RiskStudio 0.5 · Liwu Dong · https://github.com/Live5/RiskStudio
 'use strict';
 const Studio = (() => {
   const provenance = Object.freeze({
     author: 'Liwu Dong',
     project: 'RiskStudio',
-    version: '0.3',
+    version: '0.5',
     repository: 'https://github.com/Live5/RiskStudio',
     officialUrl: 'https://live5.github.io/privatesample/#riskstudio'
   });
@@ -518,8 +518,186 @@ const Studio = (() => {
       fpd: attribute([{ id: 'new', n: [2500, 4500], bad: [125, 234] }, { id: 'returning', n: [7500, 5500], bad: [75, 66] }])
     };
   }
+  // Strategy sandbox. The simulated outcomes are independent of the original decision labels.
+  const settings = Object.freeze({
+    first:'A', cutoff:60, owner:50, band:6, missing:'review',
+    feeA:1.5, feeB:2.5, feeOwner:3, reviewFee:22,
+    method:'blended', cap:30, sales:8, cash:4, draw:60,
+    funding:5, loss:45, capital:12, margin:6, pricing:'tiered', sensitivity:5
+  });
+  const bounds = {
+    cutoff:[40,80,1], owner:[30,75,1], band:[0,15,1],
+    feeA:[0,6,.5], feeB:[0,6,.5], feeOwner:[0,8,.5], reviewFee:[0,60,1],
+    cap:[5,60,5], sales:[2,20,1], cash:[1,8,1], draw:[10,100,5],
+    funding:[1,12,.5], loss:[10,90,5], capital:[4,25,1], margin:[1,12,.5], sensitivity:[0,12,1]
+  };
+  const choices = {
+    first:['A','B'], missing:['review','decline','owner'],
+    method:['score','sales','cash','blended'], pricing:['flat','tiered']
+  };
+  const constraints = Object.freeze({ approval:60, risk:3.5, manual:15, exposure:120 });
+  const limits = {approval:[0,100,1], risk:[0,12,.1], manual:[0,60,1], exposure:[0,500,5]};
+  function validated(input, base, ranges, enums = {}) {
+    if (!input || typeof input !== 'object' || Array.isArray(input)) throw Error('Invalid scenario');
+    const config = {...base};
+    for (const [key, value] of Object.entries(input)) {
+      if (!Object.hasOwn(base,key)) throw Error('Unknown setting '+key);
+      if (enums[key]) {
+        if (!enums[key].includes(value)) throw Error('Invalid '+key);
+      } else {
+        const [lo,hi,step] = ranges[key];
+        const v = (value-lo)/step;
+        if (!Number.isFinite(value) || value<lo || value>hi || Math.abs(v-Math.round(v))>1e-7)
+          throw Error('Invalid '+key);
+      }
+      config[key]=value;
+    }
+    return config;
+  }
+
+  // No external applicant data. Keep a stable second bureau, capacity and risk draw per row.
+  function strategySample() {
+    let seed=491;
+    const rand=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296;
+    return applications().map(a=>{
+      const strength=a.business ?? Math.max(10, a.personal-5);
+      const B=rand()<(a.business==null ? .46 : .09) ? null :
+        Math.max(0, Math.min(100, Math.round(strength + 36*(rand()-.5))));
+      const revenue=50000+Math.floor(550000*rand());
+      const freeCash=revenue*(.03+.17*rand())/12;
+      const risk=sigmoid(-3.28 - .054*(strength-60) - .034*(a.personal-56)
+        + .38*Number(a.business==null) + .42*Number(a.hits.includes('C40')) + .8*(rand()-.5));
+      return {market:a.market,product:a.product,stop:a.hits.includes('V10') || a.hits.includes('H20'),
+        A:a.business,B,owner:a.personal,revenue,freeCash,risk};
+    });
+  }
+  const strategyRows = (()=>{let rows; return ()=>rows ||= strategySample();})();
+  function scope({market='all',product='all'}={}) {
+    if ((market!=='all' && !markets.includes(market)) || (product!=='all' && !products.includes(product)))
+      throw Error('Invalid segment');
+    return strategyRows().filter(r=>(market==='all'||r.market===market) && (product==='all'||r.product===product));
+  }
+
+  function route(rows,c) {
+    const stages=['verify',c.first,c.first==='A'?'B':'A','owner'].map(key=>({
+      key, entered:0, approved:0, declined:0, review:0, noFile:0, next:0, cost:0
+    }));
+    const accepted=[];
+    const counts={approved:0,declined:0,review:0};
+    for (const r of rows) {
+      let score=null, action='';
+      for (const stage of stages) {
+        const k=stage.key;
+        stage.entered++;
+        if (k==='verify') {
+          if (r.stop) action='declined';
+        } else if (k==='owner') {
+          action=r.owner>=c.owner+c.band ? 'approved' : r.owner<c.owner-c.band ? 'declined':'review';
+          if (score==null) score=r.owner;
+        } else {
+          const v=r[k];
+          if (v==null) {
+            stage.noFile++;
+          } else {
+            score=score==null ? v : (score+v)/2;
+            if (score>=c.cutoff+c.band) action='approved';
+            else if (score<c.cutoff-c.band) action='declined';
+          }
+          if (!action && k!==c.first && score==null && c.missing!=='owner') action=c.missing==='decline'?'declined':'review';
+        }
+        if (action) {
+          stage[action]++;
+          counts[action]++;
+          if (action==='approved') accepted.push({r,score});
+          break;
+        }
+        stage.next++;
+      }
+    }
+    for (const s of stages)
+      s.cost=s.entered*({verify:0,A:c.feeA,B:c.feeB,owner:c.feeOwner})[s.key];
+    const fees=sum(stages.map(x=>x.cost));
+    return {accepted, flow:{n:rows.length,...counts, stages,fees,reviewCost:counts.review*c.reviewFee,
+      approval:counts.approved/rows.length, manual:counts.review/rows.length,
+      automation:1-counts.review/rows.length, meanRisk:ratioOf(sum(accepted.map(x=>x.r.risk)),counts.approved)}};
+  }
+
+  function creditLine(r, score, c) {
+    const byScore=4000+Math.max(0,score-35)*850;
+    const bySales=r.revenue*c.sales/100;
+    const byCash=r.freeCash*c.cash;
+    const raw=c.method==='score'?byScore:c.method==='sales'?bySales:c.method==='cash'?byCash:
+      Math.min(byScore,bySales,byCash);
+    return Math.floor(Math.min(c.cap*1000,raw)/100)*100;
+  }
+  function economics(routed,c) {
+    const {accepted,flow}=routed;
+    const tiers=[0,1,2].map(id=>({id,n:0,offers:0,booked:0,ead:0,interest:0,loss:0,rate:0}));
+    for (const {r,score} of accepted) {
+      const tier=tiers[r.risk<.02?0:r.risk<.05?1:2];
+      const line=creditLine(r,score,c);
+      const premium=c.pricing==='flat'?0:[0,2,5][tier.id];
+      const rate=(c.funding+c.margin+premium)/100;
+      const take=Math.max(.10,Math.min(.98,.80-c.sensitivity*(rate-.12)));
+      const drawn=line*take*c.draw/100;
+      tier.n++;
+      tier.rate=rate;
+      tier.offers+=line;
+      tier.booked+=take;
+      tier.ead+=drawn;
+      tier.interest+=drawn*rate;
+      tier.loss+=drawn*r.risk*c.loss/100;
+    }
+    const total=k=>sum(tiers.map(t=>t[k]));
+    const offers=total('offers'), booked=total('booked'), ead=total('ead'), interest=total('interest'), loss=total('loss');
+    const funding=ead*c.funding/100, service=booked*55, capital=ead*c.capital/100;
+    const profit=interest-funding-loss-service-flow.fees-flow.reviewCost;
+    return {...flow,tiers,offers,avgLimit:ratioOf(offers,flow.approved),booked,take:ratioOf(booked,flow.approved),
+      ead,interest,loss,funding,service,capital,profit,raroc:ratioOf(profit,capital),yield:ratioOf(interest,ead)};
+  }
+  function simulate(options={},segment={}) {
+    const c=validated(options,settings,bounds,choices);
+    return economics(route(scope(segment),c),c);
+  }
+  function failures(s,rule) {
+    const failed=[];
+    if (s.approval*100+1e-9<rule.approval) failed.push('approval');
+    if (s.meanRisk==null || s.meanRisk*100>rule.risk+1e-9) failed.push('risk');
+    if (s.manual*100>rule.manual+1e-9) failed.push('manual');
+    if (s.ead>rule.exposure*1e6+1e-6) failed.push('exposure');
+    return failed;
+  }
+  // Reuse each waterfall across the line and price grid. Keep only aggregate outcomes.
+  function optimize(options={},targets={},segment={}) {
+    const c=validated(options,settings,bounds,choices);
+    const rule=validated(targets,constraints,limits);
+    const rows=scope(segment), points=[];
+    const axis=(key,grid)=>[...new Set([...grid,c[key]])].sort((a,b)=>a-b);
+    const caps=axis('cap',[10,20,30,45]), margins=axis('margin',[3,6,9]);
+    const owners=axis('owner',[40,50,60]), cuts=axis('cutoff',[48,54,60,66,72]);
+    for (const first of choices.first) for (const cutoff of cuts) for (const owner of owners) {
+      const path=route(rows,{...c,first,cutoff,owner});
+      for (const cap of caps) for (const margin of margins) {
+        const params={first,cutoff,owner,cap,margin};
+        const s=economics(path,{...c,...params});
+        const {approval,meanRisk,manual,ead,loss,profit,raroc}=s;
+        points.push({params,approval,meanRisk,manual,ead,loss,profit,raroc,failed:failures(s,rule)});
+      }
+    }
+    const feasible=points.filter(p=>!p.failed.length).sort((a,b)=>b.profit-a.profit||a.loss-b.loss);
+    let leastLoss=Infinity;
+    const frontier=feasible.filter(p=>{
+      if (p.loss>=leastLoss) return false;
+      leastLoss=p.loss;
+      return true;
+    });
+    const breaches=Object.fromEntries(Object.keys(rule).map(k=>[k,points.filter(p=>p.failed.includes(k)).length]));
+    return {points,feasible,frontier,best:feasible[0]||null,breaches};
+  }
+  const lab={settings,bounds,choices,constraints,limits,simulate,optimize,failures};
+
   return {
-    markets, products, thresholds, applications, analyseApplications, scoreFlag,
+    lab, markets, products, thresholds, applications, analyseApplications, scoreFlag,
     catalogue, reasonCode, run, prepare, validate, models, rules, ranges, defaults, baseline, features, evaluate, hits, attribute, curve
   };
 })();

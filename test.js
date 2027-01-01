@@ -109,13 +109,14 @@ test('offline bundle matches engine and renders each view in both languages', ()
     vm.runInContext(src, ctx);
   const click = (dataset, id = '') => handlers.click({ target: { closest: () => ({ dataset, id }) } });
   for (let i = 0; i < 2; i++) {
-    for (let k = 0; k < 7; k++) {
+    for (let k = 0; k < 11; k++) {
       click({ page: String(k) });
       assert.ok(ui.root.innerHTML.includes('<h1>'));
       assert.doesNotMatch(ui.root.innerHTML, /NaN|undefined|Infinity/);
     }
     click({}, 'lang');
   }
+  click({ page:'6' });
   click({ stress: '1' });
   assert.match(ui.root.innerHTML, /927/);
   assert.doesNotMatch(ui.bar.innerHTML, /CSV|JSON|Export|导出/);
@@ -154,6 +155,32 @@ test('offline bundle matches engine and renders each view in both languages', ()
   }
   click({}, 'reset');
   assert.match(ui.root.innerHTML,/5,520/);
+  click({page:'7'});
+  change('lab-market','MX');
+  change('lab-product','line');
+  change('lab-first','B');
+  click({page:'8'});
+  change('lab-cap','20');
+  click({page:'9'});
+  change('lab-pricing','flat');
+  click({page:'10'});
+  click({},'runLab');
+  assert.match(ui.root.innerHTML,/data-apply="0"/);
+  const expected=vm.runInContext('search.best.params',ctx);
+  click({apply:'0'});
+  assert.match(ui.root.innerHTML,/Decision waterfall/);
+  assert.equal(vm.runInContext('draft.cutoff',ctx),expected.cutoff);
+  assert.equal(vm.runInContext('draft.pricing',ctx),'flat');
+  click({page:'10'});
+  change('lab-exposure','0');
+  assert.doesNotMatch(ui.root.innerHTML,/data-apply=/);
+  click({},'runLab');
+  assert.match(ui.root.innerHTML,/No feasible policy/);
+  assert.doesNotMatch(ui.root.innerHTML,/NaN|undefined|Infinity|data-apply=/);
+  click({},'reset');
+  assert.equal(vm.runInContext('segment.market',ctx),'all');
+  assert.equal(vm.runInContext('draft.pricing',ctx),'tiered');
+  assert.equal(vm.runInContext('search',ctx),null);
 });
 test('parameter file, CLI and independent model toggle', () => {
   const cfg = require('./candidate.json');
@@ -269,4 +296,79 @@ test('missing files, threshold equality and additional reason signals', () => {
   assert.equal(missing.median, null);
   assert.equal(missing.mean, null);
   assert.equal(missing.missing.n, 1);
+});
+
+test('waterfalls conserve volume, charge on missing files and stop on hard flags',()=>{
+  const hard=s.applications().filter(a=>a.hits.some(k=>['V10','H20'].includes(k))).length;
+  for(const first of ['A','B']) for(const missing of ['review','decline','owner']) {
+    const p=s.lab.simulate({first,missing});
+    assert.equal(p.approved+p.declined+p.review,18000);
+    assert.equal(p.stages[0].declined,hard);
+    assert.equal(p.stages[1].key,first);
+    let n=p.n, fees=0;
+    for(const r of p.stages) {
+      assert.equal(r.entered,n);
+      assert.equal(r.approved+r.declined+r.review+r.next,n);
+      fees+=r.entered*({verify:0,A:1.5,B:2.5,owner:3})[r.key];
+      n=r.next;
+    }
+    assert.equal(n,0);
+    assert.equal(p.fees,fees);
+    assert.equal(p.reviewCost,22*p.review);
+  }
+  const a=s.lab.simulate(),b=s.lab.simulate({missing:'decline'});
+  assert.equal(a.approved,11718);
+  assert.equal(a.review-b.review,429);
+  assert.equal(b.declined-a.declined,429);
+  assert.notEqual(a.fees,s.lab.simulate({first:'B'}).fees);
+});
+test('simulation filters use the original application cohorts',()=>{
+  const all=s.lab.simulate();
+  const slices=s.markets.flatMap(market=>s.products.map(product=>s.lab.simulate({},{market,product})));
+  for(const k of ['n','approved','review','declined','fees','profit','loss','ead'])
+    close(sum(slices.map(p=>p[k])),all[k]);
+  assert.throws(()=>s.lab.simulate({cutoff:39}));
+  assert.throws(()=>s.lab.simulate({method:'unknown'}));
+  assert.throws(()=>s.lab.simulate({margin:3.2}));
+  assert.throws(()=>s.lab.simulate({},{market:'unknown'}));
+  assert.throws(()=>s.lab.optimize({},{risk:-1}));
+});
+test('line options respect the cap and blended offers use the minimum',()=>{
+  const p=s.lab.simulate();
+  for(const method of s.lab.choices.method) {
+    const high=s.lab.simulate({method}),low=s.lab.simulate({method,cap:5});
+    assert.equal(low.approved,p.approved);
+    assert.ok(low.offers<=low.approved*5000 && low.offers<=high.offers);
+    assert.ok(high.offers>=p.offers);
+    assert.equal(high.offers%100,0);
+  }
+});
+test('rate sensitivity, utilisation, expected loss, net income and capital reconcile',()=>{
+  const p=s.lab.simulate({pricing:'flat',margin:7});
+  close(p.take,.8);
+  close(p.ead,p.offers*.8*.6);
+  close(p.interest,p.ead*.12);
+  close(p.profit,p.interest-p.ead*.05-p.loss-p.booked*55-p.fees-p.reviewCost);
+  close(p.raroc,p.profit/(p.ead*.12));
+  close(s.lab.simulate({pricing:'flat',margin:7,loss:90}).loss,p.loss*2);
+  const tiered=s.lab.simulate({margin:7});
+  assert.deepEqual(tiered.tiers.map(x=>x.rate),[.12,.14,.17]);
+  assert.ok(tiered.take<p.take);
+  close(s.lab.simulate({margin:7,sensitivity:0}).take,.8);
+});
+test('grid optimum and frontier are feasible and replayable',()=>{
+  const o=s.lab.optimize();
+  assert.equal(o.points.length,360);
+  assert.equal(o.feasible.length,204);
+  assert.equal(o.best.profit,Math.max(...o.feasible.map(p=>p.profit)));
+  assert.equal(o.best.profit,s.lab.simulate(o.best.params).profit);
+  for (const p of o.frontier) {
+    assert.ok(p.approval>=.6 && p.meanRisk<=.035 && p.manual<=.15 && p.ead<=120e6);
+    assert.ok(!o.feasible.some(q=>q.profit>=p.profit && q.loss<=p.loss && (q.loss<p.loss||q.profit>p.profit)));
+  }
+  const empty=s.lab.optimize({margin:4},{exposure:0},{market:'MX',product:'trade'});
+  assert.equal(empty.points.length,480);
+  assert.equal(empty.best,null);
+  assert.equal(empty.frontier.length,0);
+  assert.equal(empty.breaches.exposure,480);
 });

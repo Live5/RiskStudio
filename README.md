@@ -1,6 +1,6 @@
-# RiskStudio · v0.3
+# RiskStudio · v0.5
 
-**Explore how application mix, score coverage and reason priority shape decline rates.**
+**Compare bureau routing, credit limits and risk-based prices across three simulated markets.**
 
 [**Open the live demo ↗**](https://live5.github.io/privatesample/#riskstudio) · [Online demo terms](LICENSE) · [Notices](NOTICE.md)
 
@@ -9,7 +9,26 @@
 > **Anthropic exclusion**
 > Anthropic, PBC, its affiliates and parties acting on their behalf are expressly excluded. No permission is granted to supply these materials to Anthropic, including through Claude. See [sections 3–5](LICENSE) for the full scope and existing rights.
 
-## Read the dashboard
+## Strategy lab · v0.4 and v0.5
+
+The four linked views run locally in the browser on 18,000 fictional B2B applications. Change the market and product once to carry the segment through all four views. Reset restores the demo defaults. The original decline analysis and the behavioural replay remain separate.
+
+### v0.4 · Decision waterfall and credit limits
+
+1. **Decision waterfall** stops applications with V10 or H20. Compare A first with B first. A missing or borderline business score routes to the other source. After both checks the available scores are averaged. If both are missing, select manual review, decline or an owner check. An owner check resolves the remaining grey area or sends the case to review. At each scored step the upper bound passes and values below the lower bound decline. Every query incurs its displayed cost, including missing files.
+2. **Credit limits** compares a score formula, a share of annual sales, a monthly free cash flow multiple and the lowest of those three. The score formula starts at $4,000 and adds $850 per point above 35. All offers are capped and rounded down to $100. Only automatic approvals get offers. Manual cases incur review costs without assumed approvals.
+
+With all markets and products selected, the default waterfall assigns 11,718 approvals, 5,132 declines and 1,150 reviews. Changing the double-missing rule to decline moves 429 cases from review to decline.
+
+### v0.5 · Risk-based pricing and strategy optimizer
+
+- **Risk-based pricing** compares flat and tiered offers. APR is cost of funds plus spread. Tiered rates add 0, 2 or 5 percentage points for simulated 12-month PD below 2%, from 2% to below 5%, or at least 5%. Acceptance starts at 80% for a 12% APR and falls by the selected sensitivity per extra percentage point of APR, bounded between 10% and 98%.
+- Expected EAD sums each limit × acceptance × utilisation. Annual profit equals interest less funding, expected loss (PD × LGD × expected EAD per offer), $55 per expected booking, query fees and manual costs. RAROC divides profit by allocated capital. Prices, PD, revenue, costs, demand and the second bureau are synthetic assumptions. These are illustrative USD scenarios, with no live bureau integration or observed market forecasts.
+- **Strategy optimizer** compares 360 combinations by default. It tests both bureau orders, five business cutoffs, three owner cutoffs, four caps and three spreads. Any current value outside that grid is included along its axis. Other parameters stay fixed. Minimum approval, maximum unweighted approved PD, maximum review rate and maximum expected EAD determine feasibility. The frontier shows feasible policies with no alternative that increases profit or reduces loss without worsening the other measure. The best result is limited to this grid and these assumptions.
+- **Apply** copies the selected policy into the linked views for this session. If no policy qualifies, review the counts of overlapping violations. Changing a filter, policy input or constraint clears prior search results.
+
+
+## Decline analysis
 
 | Simulated portfolio | Applications | Declines | Decline rate | Mean business score | Mean owner score |
 | --- | ---: | ---: | ---: | ---: | ---: |
@@ -57,6 +76,10 @@ The simulator has a synthetic label for every record. Outcomes of actual rejecte
 
 | View | What to inspect |
 | --- | --- |
+| Decision waterfall | Query order, missing files, automatic decisions and review costs |
+| Credit limits | Four sizing methods, utilisation and exposure |
+| Risk-based pricing | Tiered and flat APR, acceptance, loss and profitability |
+| Strategy optimizer | Constrained policy grid, efficient frontier and replay |
 | Policy replay | Approval curve at 39 cutoffs, swap groups, amounts and observed outcomes |
 | Rule analysis | Ordered rules, first and exclusive hits, pairwise overlaps, individual synthetic paths |
 | Decline analysis | Market heatmap, eight reason groups, priority simulation and score distributions |
